@@ -1,13 +1,13 @@
 {
   "version": 2,
-  "framework": null,
-  "buildCommand": null,
-  "installCommand": null,
-  "outputDirectory": "frontend",
+  "framework": "vite",
+  "installCommand": "cd frontend && npm install",
+  "buildCommand": "cd frontend && npm run build",
+  "outputDirectory": "frontend/dist",
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/((?!tailwind\\.css|styles\\.css|app\\.js).*)",
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ]

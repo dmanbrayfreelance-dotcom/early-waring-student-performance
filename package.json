@@ -1,12 +1,11 @@
 {
   "name": "studentsignals",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "StudentSignals Full-Stack Educational Early Warning System",
+  "description": "StudentSignals Full-Stack Educational Early Warning System (React + Tailwind CSS)",
   "scripts": {
-    "build": "echo 'Static build complete'"
-  },
-  "devDependencies": {
-    "vite": "^5.4.11"
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview"
   }
 }

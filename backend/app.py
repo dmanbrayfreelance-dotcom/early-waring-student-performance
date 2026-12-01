@@ -44,7 +44,8 @@ from src.utils import get_logger, load_artifact, load_json
 
 logger = get_logger("BACKEND_API")
 
-FRONTEND_DIR = BASE_DIR / "frontend"
+FRONTEND_DIST_DIR = BASE_DIR / "frontend" / "dist"
+FRONTEND_DIR = FRONTEND_DIST_DIR if FRONTEND_DIST_DIR.exists() else (BASE_DIR / "frontend")
 
 app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 CORS(
@@ -694,20 +695,26 @@ def handle_400(err):
 
 
 # ==============================================================================
-# STATIC FRONTEND ROUTES (SERVES TAILWIND/APEXCHARTS SPA AT /)
+# STATIC FRONTEND ROUTES (SERVES REACT + TAILWIND SPA AT /)
 # ==============================================================================
+
+def _active_frontend_dir() -> Path:
+    dist_dir = BASE_DIR / "frontend" / "dist"
+    return dist_dir if dist_dir.exists() else (BASE_DIR / "frontend")
+
 
 @app.route("/", methods=["GET"])
 def index():
-    return send_from_directory(FRONTEND_DIR, "index.html")
+    return send_from_directory(_active_frontend_dir(), "index.html")
 
 
 @app.route("/<path:path>", methods=["GET"])
 def static_proxy(path: str):
-    file_path = FRONTEND_DIR / path
+    frontend_dir = _active_frontend_dir()
+    file_path = frontend_dir / path
     if file_path.exists() and file_path.is_file():
-        return send_from_directory(FRONTEND_DIR, path)
-    return send_from_directory(FRONTEND_DIR, "index.html")
+        return send_from_directory(frontend_dir, path)
+    return send_from_directory(frontend_dir, "index.html")
 
 
 if __name__ == "__main__":

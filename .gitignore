@@ -17,6 +17,10 @@ env/
 # Logs
 logs/*.log
 
+# Node / React frontend
+node_modules/
+frontend/node_modules/
+
 # OS metadata
 Thumbs.db
 .DS_Store

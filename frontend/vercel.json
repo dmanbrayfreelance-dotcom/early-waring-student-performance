@@ -1,13 +1,13 @@
 {
   "version": 2,
-  "framework": null,
-  "buildCommand": null,
-  "installCommand": null,
-  "outputDirectory": ".",
+  "framework": "vite",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/((?!tailwind\\.css|styles\\.css|app\\.js).*)",
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ],
