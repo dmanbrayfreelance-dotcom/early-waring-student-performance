@@ -131,6 +131,17 @@ class ModelExplainer:
         else:
             attributions = self._compute_permutation_attribution(X_eval, y_eval)
 
+        if attributions is None:
+            # No genuine attribution can be computed: explicit status instead of a fabricated vector.
+            return {
+                "status": "unavailable",
+                "method": "none",
+                "is_shap": False,
+                "reason": "Model exposes no SHAP-compatible structure, importances or coefficients and no labels were given.",
+                "feature_importance": [],
+                "sal_vs_ec": None,
+            }
+
         # Normalize attributions
         total_attr = float(np.sum(attributions))
         norm_attributions = (attributions / max(total_attr, 1e-6)) * 100.0
@@ -163,36 +174,43 @@ class ModelExplainer:
             "disclaimer": "Attributions represent model-associative feature sensitivity and do not establish causal relationships.",
         }
 
-    def _compute_permutation_attribution(self, X_eval: np.ndarray, y_eval: Optional[np.ndarray]) -> np.ndarray:
+    def _compute_permutation_attribution(self, X_eval: np.ndarray, y_eval: Optional[np.ndarray]) -> Optional[np.ndarray]:
+        """Non-SHAP fallbacks, each labelled honestly in `self.explainer_type`. Returns None
+        (-> explicit 'unavailable') instead of the former uniform 1/N vector."""
         if y_eval is not None:
             try:
                 res = permutation_importance(
                     self.model, X_eval, y_eval, n_repeats=5, random_state=42, n_jobs=-1
                 )
+                self.explainer_type = "Permutation importance (not SHAP)"
                 return np.maximum(res.importances_mean, 0.0)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Permutation importance failed: %s", exc)
 
         if hasattr(self.model, "feature_importances_"):
+            self.explainer_type = "Model impurity importance (not SHAP)"
             return np.array(self.model.feature_importances_)
         elif hasattr(self.model, "coef_"):
+            self.explainer_type = "Model coefficient magnitude (not SHAP)"
             coef = np.array(self.model.coef_)
             return np.mean(np.abs(coef), axis=0) if coef.ndim > 1 else np.abs(coef)
 
-        # Uniform fallback
-        return np.ones(len(self.feature_names)) / len(self.feature_names)
+        return None
 
     def explain_local_instance(
         self,
         x_row: np.ndarray,
         feature_values_dict: Optional[Dict[str, Any]] = None,
-        target_class_idx: int = 1,
+        target_class_idx: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Generates local explanation for an individual student record.
         Identifies top risk-increasing drivers and top protective factors.
         """
         x_mat = x_row.reshape(1, -1)
+        method = self.explainer_type
+        if target_class_idx is None:
+            target_class_idx = 10 ** 6  # clipped below to the last (most severe) class
         values: np.ndarray = np.zeros(len(self.feature_names))
 
         if "SHAP" in self.explainer_type and self.explainer_ is not None:
@@ -209,8 +227,10 @@ class ModelExplainer:
             except Exception as e:
                 logger.warning("Local SHAP failed (%s). Using surrogate local attribution.", e)
                 values = self._surrogate_local_attribution(x_row)
+                method = "Heuristic surrogate: (x - background mean) x global importance (not SHAP)"
         else:
             values = self._surrogate_local_attribution(x_row)
+            method = "Heuristic surrogate: (x - background mean) x global importance (not SHAP)"
 
         feature_records: List[Dict[str, Any]] = []
         for idx, (f_name, shap_val) in enumerate(zip(self.feature_names, values)):
@@ -227,8 +247,8 @@ class ModelExplainer:
         protective_factors = sorted([r for r in feature_records if r["attribution"] < 0], key=lambda x: x["attribution"])[:5]
 
         return {
-            "method": self.explainer_type,
-            "is_shap": "SHAP" in self.explainer_type,
+            "method": method,
+            "is_shap": method.startswith("SHAP"),
             "top_risk_drivers": risk_drivers,
             "top_protective_factors": protective_factors,
             "all_attributions": feature_records,
@@ -436,6 +456,7 @@ def simulate_intervention(
     regression_model: Any,
     risk_model: Any,
     mode: str = "early_warning",
+    binary_model: Any = None,
 ) -> Dict[str, Any]:
     """
     Simulates academic intervention scenarios by modifying controllable
@@ -494,7 +515,18 @@ def simulate_intervention(
 
     risk_reduced = mod_risk_idx < base_risk_idx or (mod_risk_idx == base_risk_idx and delta_score > 0)
 
+    # Pass/fail from the deployed binary classifier (class 0 = Fail), not from the regression score
+    pass_fail: Dict[str, Any] = {}
+    if binary_model is not None:
+        fail_col = list(np.asarray(binary_model.classes_).ravel()).index(0)
+        for tag, X_t in (("baseline", X_base_trans), ("simulated", X_mod_trans)):
+            p_fail = float(binary_model.predict_proba(X_t)[0][fail_col])
+            pred = int(np.asarray(binary_model.predict(X_t)).ravel()[0])
+            pass_fail[f"{tag}_prob_fail"] = round(p_fail, 3)
+            pass_fail[f"{tag}_pass_fail"] = "Pass" if pred == 1 else "Fail"
+
     return {
+        **pass_fail,
         "baseline_score": round(base_score, 2),
         "simulated_score": round(mod_score, 2),
         "score_delta": round(delta_score, 2),

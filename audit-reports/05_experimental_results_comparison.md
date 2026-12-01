@@ -4,6 +4,13 @@
 **Base Paper:** K. Qin et al., *"Early Warning of Student Performance With Integration of Subjective and Objective Elements,"* IEEE Access, Vol. 11, 2023.  
 **Audit Date:** November 29, 2026  
 **Auditor:** IEEE Research Reviewer & Data Science Auditor  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **⚠️ Superseded Historical Record (2026-12-01):** This November 29, 2026 document is preserved for historical traceability only and **must not be cited as current results**:
+> 1. The metrics below came from pre-Phase 3 fallback models (XGBoost/TabNet were scikit-learn substitutes; native LightGBM and CatBoost were absent) and contained a multiclass ROC-AUC label-order bug.
+> 2. The **"+10.15% High-Risk Recall improvement"** and direct cross-dataset metric comparisons against Qin et al. (2023) are **scientifically invalid and retracted** because the datasets (>1M private GUET vs 395/649 UCI), target definitions (65/100 vs 10/20), and protocols are not comparable.
+>
+> For the validated test-set results of the promoted 7-family models (with 5-fold CV selection, Fail-recall, PR-AUC, fixed multiclass AUC, and the `G1 >= 10` baseline), see **`../PROJECT_AUDIT_REPORT.md` (Parts B & F)** and **`../README.md`**.
 
 ---
 

@@ -6,7 +6,10 @@
     "Precision": 0.9245,
     "Recall": 0.9245,
     "F1": 0.9245,
-    "ROC_AUC": 0.9768,
+    "Fail_Precision": 0.8462,
+    "Fail_Recall": 0.8462,
+    "ROC_AUC": 0.9775,
+    "PR_AUC_Fail": 0.9524,
     "confusion_matrix": [
       [
         22,
@@ -17,27 +20,40 @@
         49
       ]
     ],
-    "num_test_samples": 79
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9703,
+    "fit_seconds": 0.06,
+    "cv_seconds": 0.04,
+    "estimator_class": "sklearn.linear_model._logistic.LogisticRegression"
   },
   {
     "model_name": "Random Forest Classifier",
     "task": "binary_classification",
     "Accuracy": 0.8861,
-    "Precision": 0.9231,
-    "Recall": 0.9057,
-    "F1": 0.9143,
-    "ROC_AUC": 0.9659,
+    "Precision": 0.8929,
+    "Recall": 0.9434,
+    "F1": 0.9174,
+    "Fail_Precision": 0.8696,
+    "Fail_Recall": 0.7692,
+    "ROC_AUC": 0.9652,
+    "PR_AUC_Fail": 0.9084,
     "confusion_matrix": [
       [
-        22,
-        4
+        20,
+        6
       ],
       [
-        5,
-        48
+        3,
+        50
       ]
     ],
-    "num_test_samples": 79
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9647,
+    "fit_seconds": 0.31,
+    "cv_seconds": 0.54,
+    "estimator_class": "sklearn.ensemble._forest.RandomForestClassifier"
   },
   {
     "model_name": "Support Vector Machine",
@@ -46,7 +62,10 @@
     "Precision": 0.9783,
     "Recall": 0.8491,
     "F1": 0.9091,
-    "ROC_AUC": 0.9565,
+    "Fail_Precision": 0.7576,
+    "Fail_Recall": 0.9615,
+    "ROC_AUC": 0.9557,
+    "PR_AUC_Fail": 0.9092,
     "confusion_matrix": [
       [
         25,
@@ -57,27 +76,12 @@
         45
       ]
     ],
-    "num_test_samples": 79
-  },
-  {
-    "model_name": "TabNet Classifier",
-    "task": "binary_classification",
-    "Accuracy": 0.6709,
-    "Precision": 0.6709,
-    "Recall": 1.0,
-    "F1": 0.803,
-    "ROC_AUC": 0.516,
-    "confusion_matrix": [
-      [
-        0,
-        26
-      ],
-      [
-        0,
-        53
-      ]
-    ],
-    "num_test_samples": 79
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9537,
+    "fit_seconds": 0.02,
+    "cv_seconds": 0.05,
+    "estimator_class": "sklearn.svm._classes.SVC"
   },
   {
     "model_name": "XGBoost Classifier",
@@ -86,7 +90,10 @@
     "Precision": 0.9259,
     "Recall": 0.9434,
     "F1": 0.9346,
-    "ROC_AUC": 0.9753,
+    "Fail_Precision": 0.88,
+    "Fail_Recall": 0.8462,
+    "ROC_AUC": 0.979,
+    "PR_AUC_Fail": 0.9546,
     "confusion_matrix": [
       [
         22,
@@ -97,46 +104,151 @@
         50
       ]
     ],
-    "num_test_samples": 79
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9733,
+    "fit_seconds": 0.03,
+    "cv_seconds": 0.09,
+    "estimator_class": "xgboost.sklearn.XGBClassifier"
   },
   {
-    "model_name": "PyTorch Neural Network",
+    "model_name": "LightGBM Classifier",
     "task": "binary_classification",
-    "Accuracy": 0.6709,
-    "Precision": 0.6709,
-    "Recall": 1.0,
-    "F1": 0.803,
-    "ROC_AUC": 0.516,
-    "confusion_matrix": [
-      [
-        0,
-        26
-      ],
-      [
-        0,
-        53
-      ]
-    ],
-    "num_test_samples": 79
-  },
-  {
-    "model_name": "Stacking Classifier",
-    "task": "binary_classification",
-    "Accuracy": 0.9241,
-    "Precision": 0.9273,
-    "Recall": 0.9623,
-    "F1": 0.9444,
-    "ROC_AUC": 0.9811,
+    "Accuracy": 0.9114,
+    "Precision": 0.9259,
+    "Recall": 0.9434,
+    "F1": 0.9346,
+    "Fail_Precision": 0.88,
+    "Fail_Recall": 0.8462,
+    "ROC_AUC": 0.9753,
+    "PR_AUC_Fail": 0.9464,
     "confusion_matrix": [
       [
         22,
         4
       ],
       [
-        2,
-        51
+        3,
+        50
       ]
     ],
-    "num_test_samples": 79
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9733,
+    "fit_seconds": 0.06,
+    "cv_seconds": 0.07,
+    "estimator_class": "lightgbm.sklearn.LGBMClassifier"
+  },
+  {
+    "model_name": "CatBoost Classifier",
+    "task": "binary_classification",
+    "Accuracy": 0.9241,
+    "Precision": 0.9434,
+    "Recall": 0.9434,
+    "F1": 0.9434,
+    "Fail_Precision": 0.8846,
+    "Fail_Recall": 0.8846,
+    "ROC_AUC": 0.9702,
+    "PR_AUC_Fail": 0.9232,
+    "confusion_matrix": [
+      [
+        23,
+        3
+      ],
+      [
+        3,
+        50
+      ]
+    ],
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9751,
+    "fit_seconds": 0.32,
+    "cv_seconds": 0.61,
+    "estimator_class": "catboost.core.CatBoostClassifier"
+  },
+  {
+    "model_name": "TabNet Classifier",
+    "task": "binary_classification",
+    "Accuracy": 0.8481,
+    "Precision": 0.902,
+    "Recall": 0.8679,
+    "F1": 0.8846,
+    "Fail_Precision": 0.75,
+    "Fail_Recall": 0.8077,
+    "ROC_AUC": 0.9398,
+    "PR_AUC_Fail": 0.8822,
+    "confusion_matrix": [
+      [
+        21,
+        5
+      ],
+      [
+        7,
+        46
+      ]
+    ],
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9368,
+    "fit_seconds": 3.13,
+    "cv_seconds": 5.04,
+    "estimator_class": "src.models.TabNetSklearnClassifier"
+  },
+  {
+    "model_name": "PyTorch Neural Network",
+    "task": "binary_classification",
+    "Accuracy": 0.9241,
+    "Precision": 0.9608,
+    "Recall": 0.9245,
+    "F1": 0.9423,
+    "Fail_Precision": 0.8571,
+    "Fail_Recall": 0.9231,
+    "ROC_AUC": 0.9681,
+    "PR_AUC_Fail": 0.927,
+    "confusion_matrix": [
+      [
+        24,
+        2
+      ],
+      [
+        4,
+        49
+      ]
+    ],
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9295,
+    "fit_seconds": 1.25,
+    "cv_seconds": 1.32,
+    "estimator_class": "src.models.PyTorchTabularEstimator"
+  },
+  {
+    "model_name": "Stacking Classifier",
+    "task": "binary_classification",
+    "Accuracy": 0.9114,
+    "Precision": 0.9259,
+    "Recall": 0.9434,
+    "F1": 0.9346,
+    "Fail_Precision": 0.88,
+    "Fail_Recall": 0.8462,
+    "ROC_AUC": 0.9797,
+    "PR_AUC_Fail": 0.9574,
+    "confusion_matrix": [
+      [
+        22,
+        4
+      ],
+      [
+        3,
+        50
+      ]
+    ],
+    "num_test_samples": 79,
+    "cv_metric": "roc_auc",
+    "cv_score": 0.9756,
+    "fit_seconds": 15.94,
+    "cv_seconds": 67.55,
+    "estimator_class": "sklearn.ensemble._stacking.StackingClassifier"
   }
 ]

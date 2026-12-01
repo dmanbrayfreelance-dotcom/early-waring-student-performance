@@ -2,20 +2,29 @@ import React from "react";
 import { Clock, BookOpen, Heart } from "lucide-react";
 
 export default function InterventionsView({ students, onOpenCase }) {
-  const activeCases = students
-    .filter(
-      (s) =>
-        s.predicted_risk_tier === "High Risk" ||
-        s.predicted_risk_tier === "Medium Risk"
-    )
-    .slice(0, 15);
+  // Protocol assignment rule (same rule for the cards and the roster); counts are computed, not hardcoded.
+  const protocolOf = (s) =>
+    s.absences >= 10
+      ? "Attendance Recovery Contract"
+      : s.failures > 0
+      ? "Prerequisite Remedial Foundation"
+      : "Study Habits & Peer Circle";
+  const flagged = students.filter(
+    (s) => s.predicted_risk_tier === "High Risk" || s.predicted_risk_tier === "Medium Risk"
+  );
+  const counts = flagged.reduce((acc, s) => {
+    const p = protocolOf(s);
+    acc[p] = (acc[p] || 0) + 1;
+    return acc;
+  }, {});
+  const activeCases = flagged.slice(0, 15);
 
   return (
     <section className="space-y-6 animate-fade-in">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Interventions Management</h1>
         <p className="text-sm text-slate-500">
-          Active university advising clinics and recovery assignment workflows
+          Advising protocols assigned by rule to students predicted High or Medium risk (delivery is not tracked)
         </p>
       </div>
 
@@ -29,7 +38,7 @@ export default function InterventionsView({ students, onOpenCase }) {
           <p className="text-xs text-slate-500">
             Targeted for students with absences &ge; 10 sessions. Includes mandatory weekly faculty sign-offs.
           </p>
-          <div className="text-xs font-semibold text-blue-600 pt-1">18 Active Students</div>
+          <div className="text-xs font-semibold text-blue-600 pt-1">{counts["Attendance Recovery Contract"] || 0} flagged students</div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-2">
@@ -40,7 +49,7 @@ export default function InterventionsView({ students, onOpenCase }) {
           <p className="text-xs text-slate-500">
             Supervised problem-solving workshops and question-bank reviews for past failures.
           </p>
-          <div className="text-xs font-semibold text-purple-600 pt-1">21 Active Students</div>
+          <div className="text-xs font-semibold text-purple-600 pt-1">{counts["Prerequisite Remedial Foundation"] || 0} flagged students</div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-2">
@@ -51,12 +60,12 @@ export default function InterventionsView({ students, onOpenCase }) {
           <p className="text-xs text-slate-500">
             Independent study timetables, peer mentoring circle, and lifestyle counseling.
           </p>
-          <div className="text-xs font-semibold text-emerald-600 pt-1">14 Active Students</div>
+          <div className="text-xs font-semibold text-emerald-600 pt-1">{counts["Study Habits & Peer Circle"] || 0} flagged students</div>
         </div>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
-        <h3 className="text-sm font-semibold text-slate-800">Active Advising Cases Roster</h3>
+        <h3 className="text-sm font-semibold text-slate-800">Flagged Students &amp; Assigned Protocols (top 15 by risk)</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold">
@@ -77,12 +86,7 @@ export default function InterventionsView({ students, onOpenCase }) {
                 </tr>
               ) : (
                 activeCases.map((s) => {
-                  const protocol =
-                    s.absences >= 10
-                      ? "Attendance Recovery Contract"
-                      : s.failures > 0
-                      ? "Prerequisite Remedial Foundation"
-                      : "Study Habits & Peer Circle";
+                  const protocol = protocolOf(s);
                   const priority = s.predicted_risk_tier === "High Risk" ? "Urgent" : "Moderate";
                   const pBadge =
                     priority === "Urgent"
@@ -112,7 +116,7 @@ export default function InterventionsView({ students, onOpenCase }) {
                           onClick={() => onOpenCase(s.student_id)}
                           className="text-xs text-blue-600 font-semibold hover:underline"
                         >
-                          Open Case ➔
+                          View Student ➔
                         </button>
                       </td>
                     </tr>

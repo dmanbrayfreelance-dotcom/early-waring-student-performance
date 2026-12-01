@@ -4,6 +4,9 @@
 **Base Paper Citation:** Kuangyu Qin, Xiaoyang Xie, Qian He, Guofeng Deng, *"Early Warning of Student Performance With Integration of Subjective and Objective Elements,"* IEEE Access, Vol. 11, pp. 72601–72617, July 2023. DOI: 10.1109/ACCESS.2023.3295580.  
 **Audit Date:** November 29, 2026  
 **Auditor:** IEEE Research Reviewer & Senior Machine Learning Architect  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **ℹ️ Historical Snapshot:** This November 29, 2026 comparison predates Phases 1–6 remediation. In particular, `SAL_EC_DualBranchNet` / `PyTorchTabularEstimator` is supplementary (not in the 7-family stack), and `src/shap_explain.py` replaces the earlier surrogate explainer with descriptive UCI feature groups (not Qin et al.'s `SAL&EC` architecture). See **`../PROJECT_AUDIT_REPORT.md`** and **`../README.md`**.
 
 ---
 

@@ -3,7 +3,9 @@
 **Project Title:** Explainable Student Academic Performance Prediction and At-Risk Early-Warning Dashboard Using Ensemble Machine Learning  
 **Audit Date:** November 29, 2026  
 **Auditor:** Senior Software Architect, IEEE Research Reviewer & QA Specialist  
-**Status:** Complete & Verified  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **ℹ️ Historical Snapshot:** This inventory reflects the repository as of November 29, 2026 (prior to the React/Vite migration, `.venv` Python 3.10 lockfile, genuine 7-family retraining, SHAP precomputation, and 117-test suite). See **`../PROJECT_AUDIT_REPORT.md`** and **`../README.md`** for the current structure.
 
 ---
 

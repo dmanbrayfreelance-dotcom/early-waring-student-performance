@@ -3,7 +3,9 @@
 **Project Title:** Explainable Student Academic Performance Prediction and At-Risk Early-Warning Dashboard Using Ensemble Machine Learning  
 **Audit Date:** November 29, 2026  
 **Auditor:** Senior Software Architect & Lead QA Automation Engineer  
-**Status:** All P0 and P1 Requirements Satisfied (Zero Blocking Defects)  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **ℹ️ Historical Snapshot:** This November 29, 2026 gap analysis predates the independent audit (`../PROJECT_AUDIT_REPORT.md`) and Phases 1–6 remediation, which replaced all `HistGradientBoosting` fallbacks with native XGBoost, LightGBM, CatBoost, and `pytorch-tabnet` in Python 3.10 and added genuine SHA-256-bound SHAP explanations. See **`../PROJECT_AUDIT_REPORT.md` (Parts B–F)** for current status and remaining limitations.
 
 ---
 

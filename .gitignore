@@ -6,8 +6,9 @@ __pycache__/
 # Pytest
 .pytest_cache/
 
-# Streamlit
-.streamlit/
+# Streamlit (keep light-theme config.toml; ignore secrets and caches)
+.streamlit/*
+!.streamlit/config.toml
 
 # Virtual Environments
 venv/
@@ -16,6 +17,11 @@ env/
 
 # Logs
 logs/*.log
+
+# Temporary staging, historical model archive, and local IDE tooling
+artifacts_staging/
+artifacts/_archive_pre_phase3_2026-11-24/
+.claude/
 
 # Node / React frontend
 node_modules/

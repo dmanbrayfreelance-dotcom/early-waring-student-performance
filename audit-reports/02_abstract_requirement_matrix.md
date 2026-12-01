@@ -3,7 +3,9 @@
 **Project Title:** Explainable Student Academic Performance Prediction and At-Risk Early-Warning Dashboard Using Ensemble Machine Learning  
 **Audit Date:** November 29, 2026  
 **Auditor:** Senior Software Architect & IEEE Research Reviewer  
-**Status:** 100% Abstract Compliance Verified  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **⚠️ Superseded Historical Record (2026-12-01):** This November 29, 2026 report is preserved as historical documentation only. An artifact-level audit (`../PROJECT_AUDIT_REPORT.md`, §1–18) revealed that the artifacts evaluated here used scikit-learn fallbacks for XGBoost, LightGBM, CatBoost, and TabNet, lacked genuine SHAP values, and satisfied only 10/23 (43.5%) requirements. Those gaps were subsequently resolved in **Phases 1–6**, reaching verified **23/23 (100.0%)** abstract compliance with genuine models, SHA-256-bound SHAP explanations, 117 passing tests, and browser-verified dashboards. See **`../PROJECT_AUDIT_REPORT.md` (Parts B–F)** for the authoritative compliance matrix.
 
 ---
 

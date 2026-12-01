@@ -1,0 +1,44 @@
+2026-12-01 17:09:17,342 [INFO] DATA_PREP: Loaded UCI mat dataset: 395 records, 35 columns.
+2026-12-01 17:09:17,342 [INFO] DATA_PREP: Loaded UCI mat dataset: 395 records, 35 columns.
+2026-12-01 17:09:17,362 [INFO] DATA_PREP: Built feature view [mode=early_warning]: 39 features (22 numeric, 17 categorical).
+2026-12-01 17:09:17,362 [INFO] DATA_PREP: Built feature view [mode=early_warning]: 39 features (22 numeric, 17 categorical).
+{"configuration": "early_warning_mat", "task": "regression", "model": "Random Forest Regressor", "explainer": "shap.TreeExplainer", "output_space": "prediction", "n": 79, "seconds": 0.4, "sec_per_student": 0.005, "additivity_max_abs_error": 2.4868995751603507e-14}
+{"configuration": "early_warning_mat", "task": "binary", "model": "CatBoost Classifier", "explainer": "shap.TreeExplainer", "output_space": "log_odds", "n": 79, "seconds": 0.26, "sec_per_student": 0.003, "additivity_max_abs_error": 4.440892098500626e-15}
+{"configuration": "early_warning_mat", "task": "risk", "model": "CatBoost Classifier", "explainer": "shap.TreeExplainer", "output_space": "raw_logit", "n": 79, "seconds": 0.17, "sec_per_student": 0.002, "additivity_max_abs_error": 1.3322676295501878e-15}
+2026-12-01 17:09:18,409 [INFO] DATA_PREP: Loaded UCI por dataset: 649 records, 35 columns.
+2026-12-01 17:09:18,409 [INFO] DATA_PREP: Loaded UCI por dataset: 649 records, 35 columns.
+2026-12-01 17:09:18,481 [INFO] DATA_PREP: Built feature view [mode=early_warning]: 39 features (22 numeric, 17 categorical).
+2026-12-01 17:09:18,481 [INFO] DATA_PREP: Built feature view [mode=early_warning]: 39 features (22 numeric, 17 categorical).
+{"configuration": "early_warning_por", "task": "regression", "model": "Stacking Regressor", "explainer": "shap.PermutationExplainer", "output_space": "prediction", "n": 130, "seconds": 93.67, "sec_per_student": 0.721, "additivity_max_abs_error": 1.0658141036401503e-14}
+{"configuration": "early_warning_por", "task": "binary", "model": "CatBoost Classifier", "explainer": "shap.TreeExplainer", "output_space": "log_odds", "n": 130, "seconds": 0.16, "sec_per_student": 0.001, "additivity_max_abs_error": 6.217248937900877e-15}
+{"configuration": "early_warning_por", "task": "risk", "model": "CatBoost Classifier", "explainer": "shap.TreeExplainer", "output_space": "raw_logit", "n": 130, "seconds": 0.24, "sec_per_student": 0.002, "additivity_max_abs_error": 1.5543122344752192e-15}
+2026-12-01 17:10:56,127 [INFO] DATA_PREP: Loaded UCI mat dataset: 395 records, 35 columns.
+2026-12-01 17:10:56,127 [INFO] DATA_PREP: Loaded UCI mat dataset: 395 records, 35 columns.
+2026-12-01 17:10:56,167 [INFO] DATA_PREP: Built feature view [mode=full_feature]: 40 features (23 numeric, 17 categorical).
+2026-12-01 17:10:56,167 [INFO] DATA_PREP: Built feature view [mode=full_feature]: 40 features (23 numeric, 17 categorical).
+{"configuration": "full_feature_mat", "task": "regression", "model": "Random Forest Regressor", "explainer": "shap.TreeExplainer", "output_space": "prediction", "n": 79, "seconds": 0.21, "sec_per_student": 0.003, "additivity_max_abs_error": 3.375077994860476e-14}
+{"configuration": "full_feature_mat", "task": "binary", "model": "Stacking Classifier", "explainer": "shap.PermutationExplainer", "output_space": "probability", "n": 79, "seconds": 42.02, "sec_per_student": 0.532, "additivity_max_abs_error": 2.7741601238417957e-09}
+{"configuration": "full_feature_mat", "task": "risk", "model": "Stacking Classifier", "explainer": "shap.PermutationExplainer", "output_space": "probability", "n": 79, "seconds": 47.84, "sec_per_student": 0.606, "additivity_max_abs_error": 1.5105684823650545e-11}
+2026-12-01 17:12:27,427 [INFO] DATA_PREP: Loaded UCI por dataset: 649 records, 35 columns.
+2026-12-01 17:12:27,427 [INFO] DATA_PREP: Loaded UCI por dataset: 649 records, 35 columns.
+2026-12-01 17:12:27,470 [INFO] DATA_PREP: Built feature view [mode=full_feature]: 40 features (23 numeric, 17 categorical).
+2026-12-01 17:12:27,470 [INFO] DATA_PREP: Built feature view [mode=full_feature]: 40 features (23 numeric, 17 categorical).
+{"configuration": "full_feature_por", "task": "regression", "model": "Stacking Regressor", "explainer": "shap.PermutationExplainer", "output_space": "prediction", "n": 130, "seconds": 79.87, "sec_per_student": 0.614, "additivity_max_abs_error": 2.9680382596097843e-09}
+Traceback (most recent call last):
+  File "F:\Projects\early-waring-student-performance\scripts\precompute_shap.py", line 106, in <module>
+    sys.exit(main())
+  File "F:\Projects\early-waring-student-performance\scripts\precompute_shap.py", line 86, in main
+    art = build_artifact(configuration=prefix, task=task, model_name=name, model_path=path,
+  File "F:\Projects\early-waring-student-performance\src\shap_explain.py", line 297, in build_artifact
+    res = compute_shap(model, X_explain, task, background=background)
+  File "F:\Projects\early-waring-student-performance\src\shap_explain.py", line 220, in compute_shap
+    explainer = shap.TreeExplainer(model)
+  File "F:\Projects\early-waring-student-performance\.venv\lib\site-packages\shap\explainers\_tree.py", line 278, in __init__
+    self.model = TreeEnsemble(model, self.data, self.data_missing, model_output)
+  File "F:\Projects\early-waring-student-performance\.venv\lib\site-packages\shap\explainers\_tree.py", line 1261, in __init__
+    self._set_xgboost_model_attributes(
+  File "F:\Projects\early-waring-student-performance\.venv\lib\site-packages\shap\explainers\_tree.py", line 1506, in _set_xgboost_model_attributes
+    loader = XGBTreeModelLoader(self.original_model)
+  File "F:\Projects\early-waring-student-performance\.venv\lib\site-packages\shap\explainers\_tree.py", line 2104, in __init__
+    self.base_score = float(learner_model_param["base_score"])
+ValueError: could not convert string to float: '[8.4585744E-1]'

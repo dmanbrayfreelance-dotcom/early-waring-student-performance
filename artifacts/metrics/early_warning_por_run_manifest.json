@@ -1,0 +1,207 @@
+{
+  "configuration": "early_warning_por",
+  "mode": "early_warning",
+  "dataset": "por",
+  "n_train": 519,
+  "n_test": 130,
+  "n_features": 65,
+  "downstream_grades_in_features": [],
+  "use_smote": 0,
+  "fast_dev": 0,
+  "cv_selection": {
+    "enabled": 1,
+    "folds": 5,
+    "scoring": {
+      "regression": "neg_root_mean_squared_error",
+      "binary": "roc_auc",
+      "risk": "f1_macro"
+    }
+  },
+  "selected_models": {
+    "regression": "Stacking Regressor",
+    "binary": "CatBoost Classifier",
+    "risk": "CatBoost Classifier"
+  },
+  "models": {
+    "regression": {
+      "Linear Regression": {
+        "class": "sklearn.linear_model._base.LinearRegression",
+        "fit_seconds": 0.01,
+        "cv_seconds": 7.62
+      },
+      "Random Forest Regressor": {
+        "class": "sklearn.ensemble._forest.RandomForestRegressor",
+        "fit_seconds": 1.18,
+        "cv_seconds": 10.01
+      },
+      "Support Vector Regressor": {
+        "class": "sklearn.svm._classes.SVR",
+        "fit_seconds": 0.03,
+        "cv_seconds": 0.05
+      },
+      "XGBoost Regressor": {
+        "class": "xgboost.sklearn.XGBRegressor",
+        "fit_seconds": 0.06,
+        "cv_seconds": 0.21
+      },
+      "LightGBM Regressor": {
+        "class": "lightgbm.sklearn.LGBMRegressor",
+        "fit_seconds": 0.05,
+        "cv_seconds": 0.22
+      },
+      "CatBoost Regressor": {
+        "class": "catboost.core.CatBoostRegressor",
+        "fit_seconds": 0.52,
+        "cv_seconds": 0.77
+      },
+      "TabNet Regressor": {
+        "class": "src.models.TabNetSklearnRegressor",
+        "inner_class": "pytorch_tabnet.tab_model.TabNetRegressor",
+        "fit_seconds": 7.6,
+        "cv_seconds": 12.38
+      },
+      "Stacking Regressor": {
+        "class": "sklearn.ensemble._stacking.StackingRegressor",
+        "stack_base_estimators": {
+          "lr": "sklearn.linear_model._base.LinearRegression",
+          "rf": "sklearn.ensemble._forest.RandomForestRegressor",
+          "svr": "sklearn.svm._classes.SVR",
+          "xgb": "xgboost.sklearn.XGBRegressor",
+          "lgb": "lightgbm.sklearn.LGBMRegressor",
+          "cb": "catboost.core.CatBoostRegressor",
+          "tabnet": "src.models.TabNetSklearnRegressor -> pytorch_tabnet.tab_model.TabNetRegressor"
+        },
+        "stack_final_estimator": "sklearn.linear_model._ridge.Ridge",
+        "stack_cv": 5,
+        "fit_seconds": 27.08,
+        "cv_seconds": 153.99
+      }
+    },
+    "binary": {
+      "Logistic Regression": {
+        "class": "sklearn.linear_model._logistic.LogisticRegression",
+        "fit_seconds": 0.02,
+        "cv_seconds": 0.03
+      },
+      "Random Forest Classifier": {
+        "class": "sklearn.ensemble._forest.RandomForestClassifier",
+        "fit_seconds": 0.33,
+        "cv_seconds": 0.59
+      },
+      "Support Vector Machine": {
+        "class": "sklearn.svm._classes.SVC",
+        "fit_seconds": 0.05,
+        "cv_seconds": 0.06
+      },
+      "XGBoost Classifier": {
+        "class": "xgboost.sklearn.XGBClassifier",
+        "fit_seconds": 0.04,
+        "cv_seconds": 0.07
+      },
+      "LightGBM Classifier": {
+        "class": "lightgbm.sklearn.LGBMClassifier",
+        "fit_seconds": 0.05,
+        "cv_seconds": 0.1
+      },
+      "CatBoost Classifier": {
+        "class": "catboost.core.CatBoostClassifier",
+        "fit_seconds": 0.32,
+        "cv_seconds": 0.63
+      },
+      "TabNet Classifier": {
+        "class": "src.models.TabNetSklearnClassifier",
+        "inner_class": "pytorch_tabnet.tab_model.TabNetClassifier",
+        "fit_seconds": 7.19,
+        "cv_seconds": 8.08
+      },
+      "PyTorch Neural Network": {
+        "class": "src.models.PyTorchTabularEstimator",
+        "inner_class": "src.models.SAL_EC_DualBranchNet",
+        "fit_seconds": 2.47,
+        "cv_seconds": 3.0
+      },
+      "Stacking Classifier": {
+        "class": "sklearn.ensemble._stacking.StackingClassifier",
+        "stack_base_estimators": {
+          "lr": "sklearn.linear_model._logistic.LogisticRegression",
+          "rf": "sklearn.ensemble._forest.RandomForestClassifier",
+          "svm": "sklearn.svm._classes.SVC",
+          "xgb": "xgboost.sklearn.XGBClassifier",
+          "lgb": "lightgbm.sklearn.LGBMClassifier",
+          "cb": "catboost.core.CatBoostClassifier",
+          "tabnet": "src.models.TabNetSklearnClassifier -> pytorch_tabnet.tab_model.TabNetClassifier"
+        },
+        "stack_final_estimator": "sklearn.linear_model._logistic.LogisticRegression",
+        "stack_cv": 5,
+        "fit_seconds": 26.95,
+        "cv_seconds": 111.3
+      }
+    },
+    "risk": {
+      "Logistic Regression": {
+        "class": "sklearn.linear_model._logistic.LogisticRegression",
+        "fit_seconds": 0.05,
+        "cv_seconds": 0.06
+      },
+      "Random Forest Classifier": {
+        "class": "sklearn.ensemble._forest.RandomForestClassifier",
+        "fit_seconds": 0.36,
+        "cv_seconds": 0.61
+      },
+      "Support Vector Machine": {
+        "class": "sklearn.svm._classes.SVC",
+        "fit_seconds": 0.08,
+        "cv_seconds": 0.08
+      },
+      "XGBoost Classifier": {
+        "class": "xgboost.sklearn.XGBClassifier",
+        "fit_seconds": 0.16,
+        "cv_seconds": 0.15
+      },
+      "LightGBM Classifier": {
+        "class": "lightgbm.sklearn.LGBMClassifier",
+        "fit_seconds": 0.15,
+        "cv_seconds": 0.15
+      },
+      "CatBoost Classifier": {
+        "class": "catboost.core.CatBoostClassifier",
+        "fit_seconds": 0.77,
+        "cv_seconds": 1.19
+      },
+      "TabNet Classifier": {
+        "class": "src.models.TabNetSklearnClassifier",
+        "inner_class": "pytorch_tabnet.tab_model.TabNetClassifier",
+        "fit_seconds": 3.51,
+        "cv_seconds": 5.82
+      },
+      "PyTorch Neural Network": {
+        "class": "src.models.PyTorchTabularEstimator",
+        "inner_class": "src.models.SAL_EC_DualBranchNet",
+        "fit_seconds": 2.16,
+        "cv_seconds": 2.64
+      },
+      "Stacking Classifier": {
+        "class": "sklearn.ensemble._stacking.StackingClassifier",
+        "stack_base_estimators": {
+          "lr": "sklearn.linear_model._logistic.LogisticRegression",
+          "rf": "sklearn.ensemble._forest.RandomForestClassifier",
+          "svm": "sklearn.svm._classes.SVC",
+          "xgb": "xgboost.sklearn.XGBClassifier",
+          "lgb": "lightgbm.sklearn.LGBMClassifier",
+          "cb": "catboost.core.CatBoostClassifier",
+          "tabnet": "src.models.TabNetSklearnClassifier -> pytorch_tabnet.tab_model.TabNetClassifier"
+        },
+        "stack_final_estimator": "sklearn.linear_model._logistic.LogisticRegression",
+        "stack_cv": 5,
+        "fit_seconds": 27.84,
+        "cv_seconds": 110.09
+      }
+    }
+  },
+  "timings": {
+    "regression_seconds": 221.9,
+    "binary_seconds": 161.6,
+    "risk_seconds": 156.2,
+    "total_seconds": 539.8
+  }
+}

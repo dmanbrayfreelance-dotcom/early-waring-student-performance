@@ -1,8 +1,10 @@
-model_name,task,Accuracy,Precision,Recall,F1,ROC_AUC,confusion_matrix,num_test_samples
-Random Forest Classifier,binary_classification,0.9,0.945,0.9364,0.9406,0.9545,"[[14, 6], [7, 103]]",130
-XGBoost Classifier,binary_classification,0.8846,0.913,0.9545,0.9333,0.9323,"[[10, 10], [5, 105]]",130
-Stacking Classifier,binary_classification,0.8769,0.9123,0.9455,0.9286,0.9455,"[[10, 10], [6, 104]]",130
-Support Vector Machine,binary_classification,0.8692,0.9515,0.8909,0.9202,0.9145,"[[15, 5], [12, 98]]",130
-TabNet Classifier,binary_classification,0.8385,0.856,0.9727,0.9106,0.8264,"[[2, 18], [3, 107]]",130
-PyTorch Neural Network,binary_classification,0.8385,0.856,0.9727,0.9106,0.8264,"[[2, 18], [3, 107]]",130
-Logistic Regression,binary_classification,0.8462,0.9787,0.8364,0.902,0.9323,"[[18, 2], [18, 92]]",130
+model_name,task,Accuracy,Precision,Recall,F1,Fail_Precision,Fail_Recall,ROC_AUC,PR_AUC_Fail,confusion_matrix,num_test_samples,cv_metric,cv_score,fit_seconds,cv_seconds,estimator_class,selected_by_cv
+Logistic Regression,binary_classification,0.8462,0.9787,0.8364,0.902,0.5,0.9,0.9323,0.6619,"[[18, 2], [18, 92]]",130,roc_auc,0.9193,0.02,0.03,sklearn.linear_model._logistic.LogisticRegression,False
+Random Forest Classifier,binary_classification,0.8769,0.8852,0.9818,0.931,0.75,0.3,0.95,0.6865,"[[6, 14], [2, 108]]",130,roc_auc,0.9356,0.33,0.59,sklearn.ensemble._forest.RandomForestClassifier,False
+Support Vector Machine,binary_classification,0.8692,0.9515,0.8909,0.9202,0.5556,0.75,0.9145,0.5996,"[[15, 5], [12, 98]]",130,roc_auc,0.923,0.05,0.06,sklearn.svm._classes.SVC,False
+XGBoost Classifier,binary_classification,0.9077,0.9298,0.9636,0.9464,0.75,0.6,0.94,0.6426,"[[12, 8], [4, 106]]",130,roc_auc,0.9396,0.04,0.07,xgboost.sklearn.XGBClassifier,False
+LightGBM Classifier,binary_classification,0.8846,0.9439,0.9182,0.9309,0.6087,0.7,0.92,0.6189,"[[14, 6], [9, 101]]",130,roc_auc,0.933,0.05,0.1,lightgbm.sklearn.LGBMClassifier,False
+CatBoost Classifier,binary_classification,0.9231,0.963,0.9455,0.9541,0.7273,0.8,0.9382,0.6576,"[[16, 4], [6, 104]]",130,roc_auc,0.9439,0.32,0.63,catboost.core.CatBoostClassifier,True
+TabNet Classifier,binary_classification,0.8846,0.9279,0.9364,0.9321,0.6316,0.6,0.9373,0.6433,"[[12, 8], [7, 103]]",130,roc_auc,0.8768,7.19,8.08,src.models.TabNetSklearnClassifier,False
+PyTorch Neural Network,binary_classification,0.8308,0.9583,0.8364,0.8932,0.4706,0.8,0.9082,0.5944,"[[16, 4], [18, 92]]",130,roc_auc,0.9104,2.47,3.0,src.models.PyTorchTabularEstimator,False
+Stacking Classifier,binary_classification,0.9077,0.9298,0.9636,0.9464,0.75,0.6,0.9482,0.7387,"[[12, 8], [4, 106]]",130,roc_auc,0.9405,26.95,111.3,sklearn.ensemble._stacking.StackingClassifier,False

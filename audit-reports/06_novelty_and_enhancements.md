@@ -4,6 +4,9 @@
 **Base Paper Citation:** K. Qin et al., *"Early Warning of Student Performance With Integration of Subjective and Objective Elements,"* IEEE Access, Vol. 11, 2023.  
 **Audit Date:** November 29, 2026  
 **Auditor:** IEEE Senior Research Reviewer & Lead Software Architect  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **⚠️ Superseded Historical Record (2026-12-01):** This November 29, 2026 report is preserved as historical documentation only. At the time it was written, the saved artifacts lacked native XGBoost/LightGBM/CatBoost/TabNet and genuine SHAP values, and the claimed **"+10.15% High-Risk recall improvement"** over Qin et al. (2023) is **invalid and retracted** (non-comparable datasets, scales, and tasks). All genuine 7-family models, SHA-256-bound SHAP explanations, and verified **functional** enhancements over Qin et al. (without quantitative superiority claims) are documented in **`../PROJECT_AUDIT_REPORT.md` (Parts B–F)** and **`../README.md`**.
 
 ---
 

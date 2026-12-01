@@ -124,6 +124,7 @@ export default function UploadView({ apiBase, mode, dataset }) {
                 <tr>
                   <th className="px-4 py-2.5">Student ID</th>
                   <th className="px-4 py-2.5">Predicted Final Grade</th>
+                  <th className="px-4 py-2.5">Pass/Fail (P(Fail))</th>
                   <th className="px-4 py-2.5">Risk Tier</th>
                   <th className="px-4 py-2.5">Study Time</th>
                   <th className="px-4 py-2.5">Absences</th>
@@ -136,6 +137,14 @@ export default function UploadView({ apiBase, mode, dataset }) {
                     <td className="px-4 py-2.5 font-bold text-slate-800">{row.student_id}</td>
                     <td className="px-4 py-2.5 font-bold text-slate-900">
                       {(row.predicted_final_score || 0).toFixed(1)} / 20
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className={row.predicted_pass_fail === "Fail" ? "text-red-600 font-bold" : "text-emerald-600 font-bold"}>
+                        {row.predicted_pass_fail ?? "--"}
+                      </span>
+                      <span className="text-slate-400 ml-1">
+                        ({row.prob_fail !== undefined && row.prob_fail !== null ? Number(row.prob_fail).toFixed(2) : "--"})
+                      </span>
                     </td>
                     <td className="px-4 py-2.5">
                       <span className={riskBadgeClass(row.predicted_risk_tier)}>

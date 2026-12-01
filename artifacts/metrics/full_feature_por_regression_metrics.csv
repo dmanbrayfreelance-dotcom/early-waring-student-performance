@@ -1,7 +1,9 @@
-model_name,task,MAE,MSE,RMSE,R2,num_test_samples
-Random Forest Regressor,regression,0.9481,2.7816,1.6678,0.7918,130
-Stacking Regressor,regression,0.9298,2.8266,1.6813,0.7884,130
-Linear Regression,regression,0.9688,2.9697,1.7233,0.7777,130
-XGBoost Regressor,regression,0.9713,3.1413,1.7724,0.7649,130
-TabNet Regressor,regression,1.1532,3.7158,1.9276,0.7219,130
-Support Vector Regressor,regression,1.1918,4.5051,2.1225,0.6628,130
+model_name,task,MAE,MSE,RMSE,R2,num_test_samples,cv_metric,cv_score,fit_seconds,cv_seconds,estimator_class,selected_by_cv
+Linear Regression,regression,0.9688,2.9697,1.7233,0.7777,130,neg_root_mean_squared_error,-1.1517,0.01,0.03,sklearn.linear_model._base.LinearRegression,False
+Random Forest Regressor,regression,0.9443,2.7467,1.6573,0.7944,130,neg_root_mean_squared_error,-1.1718,0.84,1.39,sklearn.ensemble._forest.RandomForestRegressor,False
+Support Vector Regressor,regression,1.192,4.5058,2.1227,0.6628,130,neg_root_mean_squared_error,-1.6175,0.03,0.04,sklearn.svm._classes.SVR,False
+XGBoost Regressor,regression,0.9758,3.0496,1.7463,0.7718,130,neg_root_mean_squared_error,-1.1728,0.06,0.09,xgboost.sklearn.XGBRegressor,False
+LightGBM Regressor,regression,1.0176,3.1801,1.7833,0.762,130,neg_root_mean_squared_error,-1.1515,0.05,0.08,lightgbm.sklearn.LGBMRegressor,False
+CatBoost Regressor,regression,0.992,2.9857,1.7279,0.7765,130,neg_root_mean_squared_error,-1.1696,0.26,0.44,catboost.core.CatBoostRegressor,False
+TabNet Regressor,regression,1.0668,3.3187,1.8217,0.7516,130,neg_root_mean_squared_error,-1.7237,5.93,5.61,src.models.TabNetSklearnRegressor,False
+Stacking Regressor,regression,0.9561,2.9228,1.7096,0.7812,130,neg_root_mean_squared_error,-1.1196,30.04,109.92,sklearn.ensemble._stacking.StackingRegressor,True

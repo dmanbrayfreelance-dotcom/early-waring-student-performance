@@ -1,392 +1,321 @@
 # Explainable Student Academic Performance Prediction & At-Risk Early-Warning Dashboard
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 49 Passing](https://img.shields.io/badge/Tests-49%20Passed-brightgreen.svg)](https://pytest.org/)
-[![Full-Stack UI](https://img.shields.io/badge/UI-StudentSignals%20(Port%208000)-blue.svg)](http://localhost:8000)
+[![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/)
+[![Tests: 117 Passing](https://img.shields.io/badge/Tests-117%20Passed-brightgreen.svg)](tests/)
+[![Abstract Compliance: 23/23](https://img.shields.io/badge/Abstract%20Compliance-23%2F23%20(100%25)-brightgreen.svg)](PROJECT_AUDIT_REPORT.md)
+[![React + Flask UI](https://img.shields.io/badge/React%20%2B%20Flask-localhost%3A8000-blue.svg)](backend/app.py)
+[![Streamlit UI](https://img.shields.io/badge/Streamlit-localhost%3A8501-FF4B4B.svg)](app.py)
 
-A research-oriented educational early-warning analytics framework grounded in the IEEE publication:
+An explainable educational early-warning system predicting student final grades, binary pass/fail outcomes, and three-tier academic risk levels using seven genuine machine learning families, 5-fold cross-validated model selection, out-of-fold stacking ensembles, and verified SHAP explanations—delivered through both a **React + Flask** web application (`http://localhost:8000`) and an interactive **Streamlit** dashboard (`http://localhost:8501`).
+
+Inspired by the IEEE reference publication:
 > **"Early Warning of Student Performance With Integration of Subjective and Objective Elements"**  
-> *K. Qin et al., IEEE Access, Vol. 11, 2023.*
-
-The system predicts continuous final academic scores ($G3$), binary academic outcomes (Pass / Fail), and multi-tier academic risk classifications (**Low Risk**, **Medium Risk / Attention**, **High Risk / Distress**) well in advance of final examinations, providing **SHAP** explainability and actionable faculty intervention recommendations. Built with a decoupled **Frontend + Backend** architecture featuring Tailwind CSS, ApexCharts, and zero authentication/login friction.
+> *K. Qin, X. Xie, Q. He, and G. Deng, IEEE Access, Vol. 11, pp. 72601–72617, 2023. DOI: `10.1109/ACCESS.2023.3295580`.*
 
 ---
 
-## 🏛️ System Architecture
+## 1. Problem Statement, Motivation & Objectives
+
+Academic advisors often detect struggling students only after mid-term or final examinations, leaving little time for targeted support. This project addresses that gap by providing:
+
+1. **Dual-pathway early warning**:
+   - **Early-Warning Mode (`early_warning`)**: Strictly excludes downstream grades (`G2`, `G3`) via runtime assertions in `build_feature_views()` and `train.py`, predicting outcomes from demographics, family background, study habits, attendance, prior failures, and first-period marks (`G1`).
+   - **Full-Feature Mode (`full_feature`)**: Retains mid-term grade `G2` (`G3` remains excluded) as an empirical benchmark quantifying the predictive gain once mid-term marks are available.
+2. **Three aligned prediction tasks**:
+   - **Task A — Continuous Score Regression**: Final mark $G3 \in [0, 20]$ (MAE, RMSE, $R^2$).
+   - **Task B — Binary Pass/Fail Classification**: Pass ($G3 \ge 10$) vs. Fail ($G3 < 10$), reporting Accuracy, Pass-Recall, F1, **Fail-Recall**, ROC-AUC, and **PR-AUC (Fail)**.
+   - **Task C — Three-Tier Risk Classification**: `High Risk` ($G3 < 10$), `Medium Risk` ($10 \le G3 < 12$ or `failures > 0` or `absences >= 12`), and `Low Risk` (otherwise), reporting Accuracy, Macro-F1, Weighted-F1, **High-Risk Recall**, and one-vs-rest **Multiclass ROC-AUC**.
+3. **Model diversity & honest selection**: Trains seven distinct model families plus a 7-family 5-fold out-of-fold stacking ensemble, selecting the deployed model per task via **5-fold cross-validation on the training split** (never on the test set).
+4. **Genuine SHAP explainability & actionable advising**: Computes exact/model-consistent global and local SHAP attributions bound by SHA-256 model hashes, paired with rule-based advising protocols and a live What-If intervention simulator.
+
+---
+
+## 2. System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Data_Layer ["Data & Anonymization Layer"]
-        UCI["UCI Student Performance Dataset\n(Mathematics & Portuguese)"]
-        SYN["Synthetic SAL-EC Data Generator\n(1,200 Benchmark Students)"]
-        SPLIT["Stratified Train/Test Isolation Split\n(80% Train / 20% Test, Seed=42)"]
-    end
-
-    subgraph Feature_Layer ["IEEE Qin et al. (2023) Feature Engineering"]
-        SUBJ["Subjective Student Behaviors\n• Weekly Study Time\n• Past Failures & Absences\n• Workday & Weekend Alcohol (Dalc, Walc)\n• Health & Free Time"]
-        OBJ["Objective Educational Context\n• School & Address Type\n• Parental Education & Jobs (Medu, Fedu)\n• Educational Support (schoolsup, famsup)"]
-        ENG["Engineered Interaction Ratios\n• Study-to-Absence Ratio\n• Relative G1 Cohort Standing\n• Joint Parental Educational Capital\n• Alcohol Workday vs Weekend Ratio\n• Academic Strain Index"]
-        GUARD["Strict Early-Warning Guard\n(Strictly Excludes Downstream Marks: G2 & G3)"]
-    end
-
-    subgraph Modeling_Layer ["Model Training & Stacking Ensembles"]
-        PRE["Leak-Free Preprocessing Pipeline\n(StandardScaler & OneHotEncoder fitted on Train only)"]
-        SMOTE_OPT["Optional Training-Only SMOTE\n(Class Imbalance Mitigation)"]
-        REG["Task A: Continuous Regression (G3: 0 - 20)\n• Linear, RF, SVR, XGB, LGBM, TabNet\n• Stacking Regressor (Ridge Meta-Learner)"]
-        BIN["Task B: Binary Classification (Pass/Fail)\n• Logistic, RF, SVM, XGB, TabNet\n• Stacking Classifier (Logistic Meta-Learner)"]
-        RISK["Task C: 3-Tier Risk Classification\n• Logistic, RF, SVM, XGB, TabNet\n• PyTorch Dual-Branch Net + Focal Loss\n• Stacking Classifier (High-Risk Recall Focus)"]
-    end
-
-    subgraph XAI_Layer ["Explainable AI (XAI) & Actionability"]
-        SHAP_GLOB["Global Explainability\n• Top Influential Academic Drivers\n• Subjective vs Objective Attribution Share"]
-        SHAP_LOC["Local Student Waterfalls\n• Risk-Increasing Drivers vs Protective Factors"]
-        ADVISOR["Faculty Intervention Advisory Engine\n• Mandatory Attendance Recovery Plans\n• Structured Study Mentorship Circles\n• Prerequisite Remedial Foundations\n• Campus Wellness & Counseling"]
-        WHAT_IF["Interactive What-If Simulation Engine\n• Live Score Delta & Risk Tier Recalculation"]
-    end
-
-    subgraph UI_Layer ["Interactive 4-Tab Streamlit Dashboard"]
-        APP["app.py (http://localhost:8501)\n• Tab 1: Executive Overview & Model Benchmark\n• Tab 2: At-Risk Watchlist & Student Inspector\n• Tab 3: Global Explainability (SHAP)\n• Tab 4: Interactive 'What-If' Intervention Simulator"]
-    end
-
-    UCI --> SPLIT
-    SYN --> SPLIT
-    SPLIT --> GUARD
-    GUARD --> SUBJ & OBJ
-    SUBJ & OBJ --> ENG
-    ENG --> PRE --> SMOTE_OPT
-    SMOTE_OPT --> REG & BIN & RISK
-    REG & BIN & RISK --> SHAP_GLOB & SHAP_LOC
-    SHAP_LOC --> ADVISOR
-    REG & RISK --> WHAT_IF
-    SHAP_GLOB & SHAP_LOC & ADVISOR & WHAT_IF --> APP
+    UCI["UCI Student Performance Data<br/>student-mat.csv (395) / student-por.csv (649)"] --> SPLIT["Stratified 80/20 Split<br/>(seed=42, risk-tier stratified)"]
+    SPLIT --> GUARD["Feature View & Leakage Guard<br/>early_warning: drops G2, G3 (asserted)<br/>full_feature: keeps G2, drops G3"]
+    GUARD --> ENG["Qin-Inspired Feature Engineering<br/>8 interaction & strain ratios"]
+    ENG --> PREP["Train-Fitted Preprocessor<br/>CohortRelativeFeatures + StandardScaler + OneHotEncoder"]
+    PREP --> MODELS["7 Genuine Model Families + 7-Family Stacking<br/>LR, RF, SVM, XGBoost, LightGBM, CatBoost, TabNet<br/>(+ supplementary PyTorch NN)"]
+    MODELS --> CV["5-Fold CV Model Selection<br/>Selects deployed model per config × task"]
+    CV --> SHAP["Verified SHAP Engine (src/shap_explain.py)<br/>TreeExplainer / Native XGB TreeSHAP / PermutationExplainer<br/>SHA-256 bound to deployed model"]
+    CV & SHAP --> DEPLOY["Shared Deployment Loader (src/deployment.py)"]
+    DEPLOY --> FLASK["Flask REST API + React SPA (:8000)"]
+    DEPLOY --> ST["Streamlit Dashboard (:8501)"]
 ```
 
 ---
 
-## 🔬 Core Prediction Objectives
+## 3. Datasets, Preprocessing & Feature Engineering
 
-| Objective | Target Scale | Formulation | Operational Goal |
-| :--- | :--- | :--- | :--- |
-| **Task A: Continuous Score Prediction** | $G3 \in [0, 20]$ | Regression ($\text{RMSE}, \text{MAE}, R^2$) | Continuous forecast of student end-of-term score. |
-| **Task B: Binary Academic Classification** | $\text{Pass} / \text{Fail}$ | $G3 \ge 10.0$ (European standard pass mark) | Classify whether student meets minimum pass threshold. |
-| **Task C: Multi-Tier Risk Classification** | 3-Class Risk | **High Risk** ($G3 < 10$), **Medium Risk** ($10 \le G3 < 12$), **Low Risk** ($G3 \ge 12$) | Prioritize early academic advising and mentorship for at-risk cohorts. |
+### Datasets (`data/raw/`)
+| Dataset | Records × Raw Cols | Train / Test Split (80/20) | Overall Pass Rate ($G3 \ge 10$) | Overall Fail Rate ($G3 < 10$) | $G3 = 0$ Records |
+|---|---:|---:|---:|---:|---:|
+| **Mathematics (`student-mat.csv`)** | 395 × 33 | 316 / 79 | 67.1 % | 32.9 % | 38 |
+| **Portuguese (`student-por.csv`)** | 649 × 33 | 519 / 130 | 84.6 % | 15.4 % | 15 |
 
----
+*Note:* `data/raw/student_data_sample.csv` is a synthetic schema file used only for upload column normalization and schema tests—not for model training or evaluation.
 
-## 🛡️ Leak-Free Research Principles
-
-1. **Strict Early-Warning Mode**: In `early_warning` mode, downstream assessment marks ($G2$ and $G3$) are strictly excluded from the feature matrix $X$. Predictions rely solely on baseline demographic, family, subjective behavioral features, and early first-period mark ($G1$).
-2. **Full-Feature Benchmark Mode**: In `full_feature` mode, mid-term grade $G2$ is incorporated alongside $G1$ to demonstrate the empirical accuracy uplift when mid-term grades become available ($R^2$ jumps from $0.61$ to $0.94$).
-3. **Train/Test Isolation**: Preprocessors (imputers, scalers, one-hot encoders) are fitted strictly on `X_train`. Unseen test records are transformed without any target or test leakage.
-4. **Reproducibility**: All random generators (NumPy, Scikit-Learn, PyTorch, XGBoost, LightGBM, CatBoost) are seeded with `RANDOM_SEED = 42`.
-5. **Artifact Caching**: All trained models, preprocessors, evaluation metrics, and precomputed explanations are persisted to `artifacts/` so the Streamlit application starts up instantaneously without retraining delay.
+### Preprocessing & Feature Engineering (`src/data_prep.py`)
+1. **Engineered features (`engineer_features_qin_et_al`)**: Computes `study_to_absence_ratio`, `parental_edu_avg`, `alcohol_workday_ratio`, `total_alcohol`, `social_study_ratio`, `academic_strain`, and initializes cohort-relative placeholders.
+2. **Train-only preprocessing pipeline**:
+   - `CohortRelativeFeatures` fits `G1` and `absences` means/stds strictly on the training split to compute `relative_g1_cohort` and `relative_absence_cohort` without train/test leakage (and reproduces exact cohort z-scores during single-row What-If or CSV upload inference).
+   - `ColumnTransformer` applies `StandardScaler` to numeric features and `OneHotEncoder(handle_unknown="ignore")` to categorical features, producing **65** transformed features in `early_warning` mode and **66** in `full_feature` mode.
 
 ---
 
-## 📊 Benchmark Results
+## 4. Seven Genuine Model Families, CV Selection & Stacking
 
-### Mathematics Cohort (`student-mat.csv`, $N=395$)
+All seven families required by the approved project abstract are genuinely installed, trained without silent sklearn substitutions (`require_model_backends()` aborts if any library is missing), and included in every 5-fold out-of-fold stacking ensemble (`src/models.py`):
 
-#### 1. Continuous Score Regression ($G3$, 0–20 Scale)
+| # | Model Family | Regression Class | Classification Class | In 7-Family Stack |
+|---|---|---|---|---|
+| 1 | Linear / Logistic | `sklearn.linear_model.LinearRegression` | `sklearn.linear_model.LogisticRegression` | Yes |
+| 2 | Random Forest | `sklearn.ensemble.RandomForestRegressor` | `sklearn.ensemble.RandomForestClassifier` | Yes |
+| 3 | SVM / SVR | `sklearn.svm.SVR` | `sklearn.svm.SVC(probability=True)` | Yes |
+| 4 | XGBoost | `xgboost.sklearn.XGBRegressor` | `xgboost.sklearn.XGBClassifier` | Yes |
+| 5 | LightGBM | `lightgbm.sklearn.LGBMRegressor` | `lightgbm.sklearn.LGBMClassifier` | Yes |
+| 6 | CatBoost | `catboost.core.CatBoostRegressor` | `catboost.core.CatBoostClassifier` | Yes |
+| 7 | TabNet | `src.models.TabNetSklearnRegressor` (`pytorch_tabnet`) | `src.models.TabNetSklearnClassifier` (`pytorch_tabnet`) | Yes |
+| *Supp.* | PyTorch Tabular NN | — | `src.models.PyTorchTabularEstimator` (Focal Loss) | No (supplementary) |
 
-| Model Family | Early-Warning RMSE | Early-Warning $R^2$ | Full-Feature RMSE | Full-Feature $R^2$ |
-| :--- | :---: | :---: | :---: | :---: |
-| **Stacking Regressor (Ensemble)** | **2.487** | **0.614** | **1.018** | **0.935** |
-| Random Forest Regressor | 2.563 | 0.590 | 0.993 | 0.938 |
-| XGBoost Regressor | 2.419 | 0.635 | 1.138 | 0.919 |
-| Linear Regression | 2.625 | 0.570 | 1.574 | 0.846 |
-| Support Vector Regressor (SVR) | 2.651 | 0.562 | 2.071 | 0.733 |
-| TabNet Regressor | 2.759 | 0.525 | 1.614 | 0.838 |
-
-#### 2. Binary Pass/Fail Classification ($G3 \ge 10$)
-
-| Model Family | Accuracy | Precision | Recall | F1-Score | ROC-AUC |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Stacking Classifier (Ensemble)** | **0.798** | **0.849** | **0.849** | **0.849** | **0.923** |
-| Logistic Regression | 0.810 | 0.880 | 0.830 | 0.854 | 0.925 |
-| Support Vector Machine (SVM) | 0.823 | 0.915 | 0.811 | 0.860 | 0.911 |
-| XGBoost Classifier | 0.810 | 0.852 | 0.868 | 0.860 | 0.887 |
-| Random Forest Classifier | 0.785 | 0.875 | 0.793 | 0.832 | 0.890 |
-| TabNet / Neural Classifier | 0.861 | 0.850 | 0.962 | 0.903 | 0.927 |
-
-#### 3. Multi-Tier Academic Risk Classification (Low / Medium / High Risk)
-
-| Model Family | Accuracy | Macro-F1 | Weighted-F1 |
-| :--- | :---: | :---: | :---: |
-| **Stacking Classifier (Ensemble)** | **0.696** | **0.697** | **0.698** |
-| Random Forest Classifier | 0.722 | 0.722 | 0.723 |
-| Support Vector Machine (SVM) | 0.709 | 0.710 | 0.711 |
-| TabNet / Neural Classifier | 0.734 | 0.735 | 0.736 |
-| XGBoost Classifier | 0.671 | 0.673 | 0.674 |
-| Logistic Regression | 0.633 | 0.639 | 0.640 |
+- **Stacking meta-learner**: `Ridge` (regression) and `LogisticRegression` (`stack_method="predict_proba"`, classification) trained on 5-fold out-of-fold predictions of all 7 base learners.
+- **Model selection protocol**: The deployed model for each of the 12 configuration × task pairs is chosen strictly by **5-fold CV on the training split** (`neg_root_mean_squared_error` for regression, `roc_auc` for binary, `f1_macro` for 3-tier risk) and recorded in `artifacts/metrics/*_run_manifest.json`.
 
 ---
 
-## 🚀 Installation & Quickstart
+## 5. Genuine SHAP Explainability (`src/shap_explain.py`)
 
-### 1. Prerequisites & Environment Setup
+Both dashboards display verified SHAP attributions generated from the **same CV-selected model** that produces the predictions, verified by SHA-256 hash matching (`scripts/validate_shap.py` passed 12/12):
 
-Python 3.10+ is required.
+- **Explainer selection by deployed model type**:
+  - `RandomForest` & `CatBoost`: `shap.TreeExplainer` (exact path-dependent TreeSHAP).
+  - `XGBoost` (3.x): XGBoost native TreeSHAP (`pred_contribs=True`, exact; avoids `shap 0.49.1` `base_score` parsing bug).
+  - `Stacking` (7 families): `shap.PermutationExplainer` using an Independent masker over a fixed 25-row training background (`seed=42`, `max_evals = 2 * n_features + 1`; unbiased Monte-Carlo Shapley estimate).
+- **Target class & output-space accuracy**:
+  - Binary explanations explicitly target **`Fail`** (for single-output log-odds boosters, both SHAP values and base value are negated so $\sigma(\text{base} + \sum \phi_i) = P(\text{Fail})$).
+  - Three-tier risk explanations explicitly target **`High Risk`** (class code `2`).
+- **Feature aggregation & descriptive groups**: One-hot encoded columns are summed back to original features. Global importance is decomposed into three descriptive UCI feature groups (*Academic record*, *Study behaviour & lifestyle*, *Demographic & family background*—explicitly labelled as descriptive groupings, not Qin et al.'s `SAL&EC` architecture).
+- **Test cache + bounded on-demand path**: Precomputed for all held-out test students (`79` MAT, `130` POR) and computed on demand for uploaded CSV rows using the identical explainer, background, and hash check.
 
-```bash
-# Clone or navigate to the repository
-cd "c:\Users\Welcome\Desktop\Final Projects\Mahitha\Code files"
+---
 
-# Install dependencies
-python -m pip install -r requirements.txt
+## 6. Verified Test-Set Results (Promoted Artifacts)
+
+All metrics below come directly from the saved CSVs and run manifests in `artifacts/metrics/` on the untouched 20% test splits (`MAT n = 79`, `POR n = 130`). Models marked **CV-selected** are the actual models deployed in both dashboards.
+
+### 6.1 Early-Warning Mode (`G2` and `G3` Strictly Excluded)
+
+| Config & Task | CV-Selected (Deployed) Model | CV-Selected Test Metrics | 7-Family Stacking Test Metrics |
+|---|---|---|---|
+| **EW-MAT Regression** | Random Forest Regressor | MAE `1.666`, RMSE `2.585`, $R^2$ `0.583` | MAE `1.668`, RMSE `2.490`, $R^2$ `0.614` |
+| **EW-MAT Pass/Fail** | CatBoost Classifier | Acc `0.785`, F1 `0.835`, **Fail-Rec `0.731`**, AUC `0.912`, PR-AUC(Fail) `0.839` | Acc `0.797`, F1 `0.852`, Fail-Rec `0.654`, AUC `0.915`, PR-AUC(Fail) `0.843` |
+| **EW-MAT 3-Tier Risk** | CatBoost Classifier | Acc `0.760`, **Macro-F1 `0.759`**, **HR-Rec `0.731`**, Multi-AUC `0.885` | Acc `0.709`, Macro-F1 `0.710`, HR-Rec `0.769`, Multi-AUC `0.865` |
+| **EW-POR Regression** | Stacking Regressor | MAE `1.409`, RMSE `2.118`, $R^2$ `0.664` | *(same as CV-selected)* |
+| **EW-POR Pass/Fail** | CatBoost Classifier | Acc `0.923`, F1 `0.954`, **Fail-Rec `0.800`**, AUC `0.938`, PR-AUC(Fail) `0.658` | Acc `0.908`, F1 `0.946`, Fail-Rec `0.600`, AUC `0.948`, PR-AUC(Fail) `0.739` |
+| **EW-POR 3-Tier Risk** | CatBoost Classifier | Acc `0.785`, **Macro-F1 `0.759`**, **HR-Rec `0.750`**, Multi-AUC `0.922` | Acc `0.785`, Macro-F1 `0.766`, HR-Rec `0.700`, Multi-AUC `0.925` |
+
+### 6.2 Full-Feature Benchmark Mode (`G2` Included, `G3` Excluded)
+
+| Config & Task | CV-Selected (Deployed) Model | CV-Selected Test Metrics | 7-Family Stacking Test Metrics |
+|---|---|---|---|
+| **FF-MAT Regression** | Random Forest Regressor | MAE `0.729`, RMSE `1.025`, $R^2$ `0.935` | MAE `0.672`, RMSE `0.951`, $R^2$ `0.944` |
+| **FF-MAT Pass/Fail** | Stacking Classifier | Acc `0.911`, F1 `0.935`, **Fail-Rec `0.846`**, AUC `0.980`, PR-AUC(Fail) `0.957` | *(same as CV-selected)* |
+| **FF-MAT 3-Tier Risk** | Stacking Classifier | Acc `0.823`, **Macro-F1 `0.826`**, **HR-Rec `0.808`**, Multi-AUC `0.945` | *(same as CV-selected)* |
+| **FF-POR Regression** | Stacking Regressor | MAE `0.956`, RMSE `1.710`, $R^2$ `0.781` | *(same as CV-selected)* |
+| **FF-POR Pass/Fail** | XGBoost Classifier | Acc `0.931`, F1 `0.960`, **Fail-Rec `0.700`**, AUC `0.958`, PR-AUC(Fail) `0.870` | Acc `0.923`, F1 `0.955`, Fail-Rec `0.700`, AUC `0.966`, PR-AUC(Fail) `0.846` |
+| **FF-POR 3-Tier Risk** | CatBoost Classifier | Acc `0.854`, **Macro-F1 `0.839`**, **HR-Rec `0.850`**, Multi-AUC `0.953` | Acc `0.823`, Macro-F1 `0.794`, HR-Rec `0.700`, Multi-AUC `0.951` |
+
+### 6.3 Naive `G1 >= 10` Baseline vs. Early-Warning ML Models
+
+| Dataset ($n_{\text{test}}$) | Simple `G1 >= 10` Rule | CV-Selected ML (CatBoost) | Honest Takeaway |
+|---|---|---|---|
+| **MAT** (`79`) | Acc `0.785`, F1 (Pass) `0.838`, Fail-Recall `0.692` | Acc `0.785`, F1 (Pass) `0.835`, **Fail-Recall `0.731`**, ROC-AUC `0.912` | Same overall accuracy; ML adds higher Fail-recall (`+3.9 pts`), ranked probabilities, and multi-tier risk separation. |
+| **POR** (`130`) | Acc `0.892`, F1 (Pass) `0.933`, **Fail-Recall `0.900`** | **Acc `0.923`**, F1 (Pass) `0.954`, Fail-Recall `0.800`, ROC-AUC `0.938` | ML gains `+3.1 pts` accuracy, but the simple `G1 >= 10` threshold achieves higher Fail-recall on Portuguese (`0.900` vs `0.800`). |
+
+- **Stacking & TabNet findings**: 5-fold CV selected Stacking in 4 of 12 tasks (`EW-POR` regression, `FF-MAT` binary & risk, `FF-POR` regression); CatBoost/XGBoost/RF were selected in the other 8. Stacking is a competitive, stable ensemble rather than universally superior. TabNet is genuinely trained via `pytorch-tabnet` and participates in every stack, though its standalone CV scores are the lowest on these small (<1,000-row) tabular datasets.
+
+---
+
+## 7. Honest IEEE Base Paper Comparison (Qin et al., 2023)
+
+- **Base paper**: Qin et al. (`IEEE Access` 11, 2023, `DOI 10.1109/ACCESS.2023.3295580`) trained a custom dual-branch **SAL&EC** neural network (with SMOTE + Focal Loss) on >1,000,000 proprietary campus records at Guilin University of Electronic Technology (`0–100` scale, warning threshold `65`), reporting 94.09% 3-class accuracy, 0.8221 Macro-F1, and 0.965 binary AUC—with **no explainability** and **no end-user software**.
+- **This project**: Evaluates a **seven-family ensemble + stacking pipeline** on the public UCI Student Performance datasets (`0–20` scale, pass threshold `10`).
+
+Because the datasets, scale, feature spaces (no campus Wi-Fi/library logs or COVID flags in UCI), label thresholds, and protocols differ, **no claim of quantitative superiority (including the superseded "+10.15 % recall" claim) is made**. The verified enhancements over Qin et al. (2023) are **functional and methodological**:
+
+| Capability | Qin et al. (2023) | This Project |
+|---|---|---|
+| **Prediction Pathways** | 3-class warning classification only | Continuous regression (`G3`) + Binary Pass/Fail + 3-tier Risk |
+| **Early-Warning Leakage Guard** | Empirical drop in upper years | Explicit `early_warning` vs `full_feature` views with runtime assertions |
+| **Ensemble & Selection** | Single SAL&EC architecture + standalone baselines | 7 genuine model families + 5-fold OOF Stacking + 5-fold CV selection |
+| **Explainability (XAI)** | None (black box) | Verified global & local SHAP (`TreeExplainer` / native XGB / `PermutationExplainer`) |
+| **Advising & What-If** | Offline evaluation only | Rule-based intervention protocols + interactive What-If simulator |
+| **Software Interfaces** | None | Flask API + React SPA (`:8000`) & Streamlit dashboard (`:8501`) + CSV batch scoring |
+
+---
+
+## 8. Dashboards & Browser Verification Evidence
+
+Both interfaces consume the shared [src/deployment.py](src/deployment.py) loader so watch-list predictions, student deep-dives, What-If simulations, CSV uploads, and SHAP attributions always come from the exact same CV-selected model per configuration:
+
+- **React + Flask Web App (`http://localhost:8000`)**: Dashboard overview, Student Risk List + local SHAP Diagnostic Inspector, AI Insights (global SHAP + dataset facts), School Comparison & Model Benchmarks, What-If Simulator, Batch CSV Upload, and Interventions Management.
+- **Streamlit Dashboard (`http://localhost:8501`)**: Matching 7-view sidebar interface (`Dashboard`, `Upload Data`, `Student Risk List`, `Interventions`, `AI Insights`, `School Comparison`, `What-If Simulator`) with mode and subject selectors.
+
+Browser screenshots captured during Phase 6 verification in real Google Chrome are stored in [`verification/phase6_browser/`](verification/phase6_browser/):
+- `01_react_overview_ew_mat.jpg` — React Dashboard Overview (`EW-MAT`: 79 students, 27 High Risk, 108 recommended interventions)
+- `02_react_risk_list_detail_shap_ew_mat.jpg` — React Risk List & Diagnostic Inspector (`MAT-0214`, `P(High Risk) = 0.941`, `Fail (P(Fail) = 0.985)`)
+- `03_react_shap_insights_ew_mat.jpg` — React AI Insights (global SHAP + descriptive group shares + UCI data facts)
+- `04_react_benchmarks_binary_ew_mat.jpg` — React Benchmarks Pass/Fail tab (CV-selected badge, Fail-Recall, PR-AUC Fail, CV ROC-AUC)
+- `05_react_what_if_ff_mat.jpg` — React What-If Simulator (`FF-MAT`, `MAT-0161`)
+- `06_react_upload_ew_mat.jpg` — React CSV Upload scoring (verified identical to watch-list)
+- `07_streamlit_overview_ew_mat.jpg` — Streamlit Dashboard (`EW-MAT`)
+- `08_streamlit_risk_list_ew_mat.jpg` — Streamlit Student Risk List (`MAT-0128`, `P(High Risk) = 0.858`)
+- `09_streamlit_shap_insights_ew_mat.jpg` — Streamlit AI Insights (`67.9% / 19.2% / 12.8%`)
+
+---
+
+## 9. Installation & Local Execution
+
+### Prerequisites
+- Python **3.10** (tested on Python 3.10.0 in `.venv`)
+- Node.js 18+ (only required if rebuilding `frontend/dist/`)
+
+### 1. Create Environment & Install Verified Dependencies
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements-lock.txt
 ```
 
-### 2. CLI Model Training & Artifact Caching
+*(Note: `requirements-lock.txt` pins `numpy==2.2.6`, `scikit-learn==1.7.2`, `torch==2.14.1+cpu`, `pytorch-tabnet==4.1.0`, `xgboost==3.2.0`, `lightgbm==4.7.0`, `catboost==1.2.10`, `shap==0.49.1`, `Flask==3.1.3`, and `streamlit==1.65.0`—matching the exact environment that serialized and loads all artifacts.)*
 
-Train models across all configurations and persist precomputed artifacts:
+### 2. Run the Dashboards (Using Pre-Trained & Validated Artifacts)
 
-```bash
-# Train on Mathematics dataset in early-warning mode
-python train.py --mode early_warning --dataset mat
-
-# Train on both Mathematics and Portuguese in both feature view modes
-python train.py --mode both --dataset both
-
-# Optional: Apply SMOTE to imbalanced risk tiers
-python train.py --mode early_warning --dataset mat --use-smote
-
-# Rapid verification mode (fast development)
-python train.py --fast-dev
+**Option A — Unified Flask API + React Production SPA (`http://localhost:8000`):**
+```powershell
+.venv\Scripts\python.exe -m backend.app
 ```
 
-### 3. Launch Interactive Streamlit Dashboard
-
-Run the Streamlit faculty advising interface locally:
-
-```bash
-python -m streamlit run app.py --server.port 8501
+**Option B — Streamlit Dashboard (`http://localhost:8501`):**
+```powershell
+.venv\Scripts\python.exe -m streamlit run app.py --server.headless true --server.port 8501
 ```
 
-Open your browser at **`http://localhost:8501`**.
-
----
-
-## 🖥️ Streamlit Dashboard Walkthrough
-
-The application features 4 dedicated tabs:
-
-### Tab 1: Executive Overview & Model Benchmark
-- **Cohort Telemetry**: Real-time KPI telemetry cards displaying Monitored Students, High-Risk (Distress) count, Medium-Risk (Attention) count, and Mean Predicted Final Grade.
-- **Risk Distribution**: Interactive Plotly donut chart depicting risk proportion across Low, Medium, and High Risk tiers.
-- **Grade Distribution**: Histogram of predicted final scores with the official pass boundary ($10.0$) clearly demarcated.
-- **Model Benchmark Matrix**: Side-by-side performance comparison of all 7 model families vs. the Stacking Ensemble across Regression ($RMSE, MAE, R^2$), Binary Classification ($F1, ROC-AUC$), and Multi-Class Risk ($Macro-F1$).
-
-### Tab 2: At-Risk Early-Warning Watchlist & Student Inspector
-- **Ranked Watchlist Table**: At-risk students prioritized by risk probability and score, complete with color-coded risk tier badges.
-- **Student Profile Deep Dive**: Drill into any individual student's attendance records, prior failures, study time level, and parental background.
-- **Local SHAP Attribution Waterfall**: Visual horizontal bar chart illustrating top risk-driving factors (pushing predicted risk upward) vs. protective factors (mitigating risk).
-- **Prescriptive Faculty Advising Protocols**: Actionable, prioritized advising recommendations generated dynamically by `FacultyInterventionEngine`:
-  - *Attendance & Regularity*: Mandatory attendance recovery contracts and parent notification.
-  - *Curricular Remediation*: Supervised problem-solving clinics and bridge foundation tutorials.
-  - *Study Habits Mentorship*: Peer-assisted study circles and dedicated 2–5 hrs/week study timetables.
-  - *Student Wellness & Counseling*: Campus wellness referrals for lifestyle stress.
-
-### Tab 3: Global Explainability (SHAP)
-- **Global Feature Importance**: Plotly horizontal bar chart of the top 15 features governing student performance.
-- **Qin et al. (2023) Subjective vs. Objective Decomposition**: Donut chart revealing the relative predictive influence of subjective student learning behaviors vs. objective demographic context.
-- **Plain-English Stakeholder Takeaways**: Three core institutional insights for academic deans and department chairs.
-
-### Tab 4: Interactive "What-If" Intervention Simulator
-- **Live Advising Sandbox**: Allows academic mentors to simulate hypothetical behavioral changes for any selected at-risk student.
-- **Advisory Controls**: Sliders for weekly study time, targeted absence reduction, clearing prerequisite failures, extra tutoring support, and alcohol lifestyle balance.
-- **Live Impact Recalculation**: Recomputes engineered feature interactions through the leak-free pipeline, evaluates the new prediction, and displays before vs. after grade gains ($\Delta \text{score}$) and risk tier probability shifts.
-
----
-
-## 🧪 Automated Test Suite
-
-The test suite validates dataset integrity, Qin et al. (2023) feature engineering, strict leakage prevention, model estimators, evaluation metrics, and explainability routines.
-
-Run all tests via pytest:
-
-```bash
-python -m pytest tests/ -v
+**Optional — Rebuild React Frontend (`frontend/dist/`):**
+```powershell
+npm run build
 ```
 
-**Results:** `49 passed` in 35.9s (100% test pass rate).
+### 3. Run Tests & Artifact Validators
 
----
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe scripts/validate_artifacts.py artifacts
+.venv\Scripts\python.exe scripts/validate_shap.py
+```
 
-## 🚀 Running the Full-Stack Application
+- **Latest verified results**: `117 passed` in 129.46 s (`pytest -q`), `VALIDATION PASSED` (`validate_artifacts.py` across all 4 configs × 28 artifacts), `SHAP VALIDATION PASSED` (`12/12` configuration × task pairs), and `vite build` succeeded cleanly.
 
-The system is deployed with a decoupled REST API backend and a responsive Tailwind CSS + ApexCharts frontend matching the exact StudentSignals layout without any login/logout barriers:
+### 4. Retraining & SHAP Precomputation (Optional — Artifacts Already Included)
 
-```bash
-# 1. Start the backend server (serves REST API & static frontend on port 8000)
-python -m backend.app
-
-# 2. Open the dashboard in any browser:
-http://localhost:8000
+```powershell
+.venv\Scripts\python.exe train.py --mode both --dataset both
+.venv\Scripts\python.exe scripts/precompute_shap.py
 ```
 
 ---
 
-## 📂 Project Directory Structure
+## 10. Project Directory Structure
 
 ```text
-student-performance-early-warning/
-├── backend/                       # REST API & static file serving
-│   ├── __init__.py
-│   └── app.py                     # Flask REST API with CORS, endpoints & static proxy
-│
-├── frontend/                      # StudentSignals UI (SPA)
-│   ├── index.html                 # Tailwind CSS & Lucide icons dashboard layout
-│   ├── styles.css                 # Custom badges, animations, and scrollbars
-│   └── app.js                     # SPA routing, ApexCharts renderers, What-If logic
-│
-├── train.py                       # CLI training pipeline supporting --mode & --dataset
-├── requirements.txt               # Pinned Python dependencies
-├── README.md                      # System documentation & research specification
-├── .gitignore                     # Git exclusions
+early-waring-student-performance/
+├── app.py                        # Streamlit 7-view faculty dashboard (:8501)
+├── train.py                      # CLI training & 5-fold CV selection pipeline
+├── requirements.txt              # High-level dependency ranges
+├── requirements-lock.txt         # Exact pinned environment (Python 3.10, CPU PyTorch)
+├── render.yaml / Procfile        # Render WSGI deployment configuration
+├── gunicorn.conf.py              # Gunicorn single-worker config
+├── vercel.json                   # Vercel SPA build/rewrite config
+├── DEPLOYMENT.md                 # Deployment & local run instructions
+├── PROJECT_AUDIT_REPORT.md       # Authoritative audit trail (Parts A–F)
 │
 ├── src/
-│   ├── __init__.py                # Package initialization
-│   ├── config.py                  # Directory paths, feature lists, risk tiers, thresholds
-│   ├── data.py                    # Synthetic SAL-EC dataset generation & validation
-│   ├── data_prep.py               # UCI dataset loader, Qin et al. features, leakage guards
-│   ├── features.py                # Preprocessing pipeline, ToRankLayer, SMOTE resampling
-│   ├── models.py                  # 7 model families, TabNet wrapper, Stacking Ensembles
-│   ├── evaluate.py                # Multi-task evaluation metrics (MAE, RMSE, F1, ROC-AUC)
-│   ├── explain.py                 # SHAP global & local explainers, What-If simulator
-│   └── utils.py                   # Logging, artifact serialization, file helpers
+│   ├── config.py                 # Paths, feature lists, risk thresholds, seed=42
+│   ├── data.py                   # Synthetic SAL-EC schema generator & validator
+│   ├── data_prep.py              # UCI loaders, Qin-inspired features, CohortRelativeFeatures, guards
+│   ├── deployment.py             # Shared deployment loader, data facts, recommendation summaries
+│   ├── evaluate.py               # Regression, binary (Fail-Recall, PR-AUC), multiclass risk metrics
+│   ├── explain.py                # FacultyInterventionEngine, simulate_intervention, legacy wrapper
+│   ├── features.py               # Preprocessing helpers & training-only SMOTE utility
+│   ├── models.py                 # 7 model factories, TabNetSklearn*, PyTorchTabularEstimator, Stacking
+│   ├── shap_explain.py           # Exact/Permutation SHAP explainers + SHA-256 verification
+│   └── utils.py                  # Logging, seeding, joblib/json helpers
 │
-├── data/
-│   └── raw/
-│       ├── student-mat.csv        # UCI Mathematics student dataset (395 records)
-│       ├── student-por.csv        # UCI Portuguese student dataset (649 records)
-│       └── student_data_sample.csv# Synthetic benchmark dataset (1,200 records)
+├── backend/
+│   ├── app.py                    # Flask REST API + static React SPA proxy (:8000)
+│   ├── requirements.txt          # Minimal pinned backend runtime dependencies
+│   ├── wsgi.py / Procfile        # WSGI entrypoint
 │
-├── artifacts/
-│   ├── models/                    # Serialized model joblib files
-│   ├── preprocessors/             # Fitted ColumnTransformer pipelines
-│   ├── metrics/                   # Benchmark CSV and JSON performance tables
-│   ├── explainability/            # Cached SHAP explainers & global explanations
-│   └── predictions/               # Test set predictions for instant app rendering
+├── frontend/
+│   └── src/
+│       ├── App.jsx               # React root & view router
+│       ├── api/client.js         # API client (same-origin on localhost, configurable Render URL)
+│       ├── components/           # ApexChart, ApiConfigModal, Header, Sidebar
+│       └── views/                # Dashboard, RiskList, Insights, Benchmarks, WhatIf, Upload, Interventions
 │
-└── tests/
-    ├── test_data.py               # Schema and generator validation tests
-    ├── test_data_prep.py          # UCI loader and Qin et al. feature tests
-    ├── test_features.py           # Preprocessor and leakage guard tests
-    ├── test_models.py             # Model training and prediction tests
-    ├── test_evaluate.py           # Metric calculation tests
-    ├── test_explain.py            # SHAP attribution and intervention tests
-    └── test_integration.py       # End-to-end integration tests
+├── scripts/
+│   ├── precompute_shap.py        # Precomputes & hashes 12 SHAP artifacts
+│   ├── promote_artifacts.py      # Atomic artifact promotion with rollback log
+│   ├── validate_artifacts.py     # Independent reload & metric verification
+│   └── validate_shap.py          # Independent SHAP additivity, target, and alignment checks
+│
+├── artifacts/                    # Promoted models, preprocessors, metrics, SHAP caches, predictions
+├── data/raw/                     # UCI student-mat.csv, student-por.csv, student_data_sample.csv
+├── tests/                        # 10 test modules (117 passing tests)
+├── verification/phase6_browser/  # 9 Chrome verification screenshots
+└── audit-reports/                # Historical audit reports (01–09; superseded where noted)
 ```
 
 ---
 
-## 📜 Citation & Academic References
+## 11. Known Limitations & Future Scope
 
-If using this codebase for research or academic early-warning systems, please cite:
+- **Small benchmark sample sizes**: UCI test splits have `n = 79` (Maths) and `n = 130` (Portuguese); differences of 1–3 percentage points between models represent 1–3 students.
+- **Simple `G1 >= 10` baseline competitiveness**: Especially on Portuguese, `G1` alone already captures much of the pass/fail signal (`0.900` Fail-recall vs `0.800` for CatBoost).
+- **UCI Maths `0`-absence artifact**: All 38 `G3 = 0` records in `student-mat.csv` (likely exam absentees) have `absences = 0`, causing models to associate `0` absences with near-zero scores during What-If simulation; both UIs display a data caveat when `absences == 0` is simulated.
+- **Unclipped regression output edge case**: In `FF-POR`, `POR-0564` (`G1=7, G2=0, G3=0`) yields a raw Stacking regression output of `-0.17` because the Ridge meta-learner is unclipped on `[0, 20]` (preserved intentionally so predictions remain consistent with exact SHAP additivity).
+- **Monte-Carlo SHAP variance for Stacking**: `PermutationExplainer` on the 7-family stacking models uses `max_evals = 2 * n_features + 1` (131/133 evaluations over 25 background rows) for interactive speed, yielding unbiased estimates rather than exact Shapley values.
+- **Interventions delivery not tracked**: Intervention counts summarize rules triggered for the flagged watch-list; institutional delivery/follow-up is not stored in a database.
+- **Cloud deployment status**: `backend/requirements.txt` and deployment notes have been updated for the Phase 3–6 runtime stack, but live deployment on Render/Vercel has **not** been re-tested since upgrading to the 7-family artifacts and PyTorch/SHAP runtime (total process RSS reaches ~378 MB when all 4 configurations are cached, close to Render's 512 MB free-tier limit).
+- **Future work**: Adding a pre-semester variant excluding `G1`, cross-institutional validation (e.g., OULAD), increasing PermutationExplainer budget, and optional database persistence for faculty intervention tracking.
+
+---
+
+## 12. Audit Trail & Academic References
+
+- **Primary authoritative audit**: [PROJECT_AUDIT_REPORT.md](PROJECT_AUDIT_REPORT.md) (Original Audit §1–18, Part B Phases 1–3, Part C Phase 4 SHAP, Part D Phase 5 Dashboards, Part E Phase 6 Browser Verification, Part F Final Documentation & Deployment Readiness).
+- **Historical audit reports (`audit-reports/01`–`09`)**: Preserved as historical engineering records from November 29, 2026; superseded claims are explicitly flagged in those files and in `PROJECT_AUDIT_REPORT.md`.
 
 ```bibtex
 @article{qin2023early,
-  author={Qin, K. and others},
+  author={Qin, Kuangyu and Xie, Xiaoyang and He, Qian and Deng, Guofeng},
   title={Early Warning of Student Performance With Integration of Subjective and Objective Elements},
   journal={IEEE Access},
   volume={11},
-  pages={1--15},
+  pages={72601--72617},
   year={2023},
-  publisher={IEEE}
+  doi={10.1109/ACCESS.2023.3295580}
 }
 
-@misc{cortez2008student,
+@inproceedings{cortez2008student,
   author={Cortez, Paulo and Silva, Alice},
   title={Using Data Mining to Predict Secondary School Student Performance},
-  booktitle={Proceedings of 5th Annual Future Business Technology Conference},
+  booktitle={Proceedings of 5th Annual Future Business Technology Conference (FUBUTEC)},
   year={2008},
   publisher={EUROSIS}
 }
-```
-
----
-
-## 📋 Comprehensive Academic Audit & IEEE Compliance Summary
-
-This repository has completed an exhaustive, evidence-based academic audit evaluating alignment with the approved project proposal and the IEEE reference publication (*K. Qin et al., IEEE Access 2023*).
-
-### 1. Project Compliance Audit
-- **Total Abstract Requirements:** 20
-- **Fully Implemented Requirements:** 20 (100.0%)
-- **Partially Implemented:** 0 (0.0%)
-- **Missing Requirements:** 0 (0.0%)
-- **Unverified Requirements:** 0 (0.0%)
-- **Overall Implementation Coverage:** **100.0%** (Verified in [Audit Report 02](audit-reports/02_abstract_requirement_matrix.md))
-
-### 2. IEEE Base Paper Comparison
-*Reference Paper:* K. Qin, X. Xie, Q. He, G. Deng, *"Early Warning of Student Performance With Integration of Subjective and Objective Elements,"* IEEE Access, Vol. 11, pp. 72601–72617, 2023.
-
-| Dimension | IEEE Base Paper (Qin et al., 2023) | StudentSignals Implementation | Methodological Relationship |
-| :--- | :--- | :--- | :---: |
-| **Model Architecture** | Single dual-branch deep neural network (SAL-Net + EC-Net). | 7 Model Families + 5-Fold Cross-Validated Stacking Ensembles + PyTorch Focal Loss Network. | **Extended Architecture** |
-| **Prediction Pathways** | 3-Class Categorical Warning Levels only ($<50, 50-65, >65$). | Dual Pathways: Continuous Score Regression ($G3 \in [0, 20]$) + Binary Pass/Fail + 3 Risk Tiers. | **Extended Scope** |
-| **Dataset Accessibility**| Closed, proprietary campus IoT/database data (>1M records, GUET). | Openly verifiable on gold-standard UCI Student Performance benchmarks ($N=395, N=649$) and synthetic SAL-EC. | **Reproducible Adaptation** |
-| **Early-Warning Rigor** | Loose cutoff causing performance degradation in upper years. | Strict runtime assertions preventing downstream assessment marks ($G2, G3$) from contaminating features. | **Methodological Rigor** |
-| **Explainable AI** | **None (Black Box).** Zero feature attribution. | **SHAP Global Ranking & Local Student Waterfalls** (Risk Drivers vs Protective Factors). | **New Research Novelty** |
-| **Decision Support** | None (Offline academic experimentation). | **Dual Interactive Dashboards** (Streamlit App on 8501 + Tailwind/ApexCharts Web SPA on 8000). | **Engineering Enhancement** |
-
-### 3. Experimental Results & Benchmark Comparison
-*Detailed in [Audit Report 05](audit-reports/05_experimental_results_comparison.md)*
-
-- **Continuous Final Score Regression ($G3$, 0–20 scale):**
-  - Stacking Regressor achieves **$\text{MAE} = 1.646, \text{RMSE} = 2.487, R^2 = 0.614$** in early-warning mode.
-  - Adding mid-term assessment $G2$ in full-feature mode jumps $R^2$ to **$0.935$** ($\text{RMSE} = 1.018$).
-- **Binary Pass/Fail Classification:**
-  - TabNet/Neural achieves **$\text{Accuracy} = 0.861, \text{F1} = 0.903, \text{ROC-AUC} = 0.927$**.
-  - Stacking Classifier achieves **$\text{F1} = 0.849, \text{ROC-AUC} = 0.923$**.
-- **At-Risk Detection Superiority (+10.15% Improvement):**
-  - On the critical minority High-Risk tier, our Stacking Ensemble achieves **84.62% recall**, outperforming Qin et al.'s **74.47% recall** on failing students.
-
-### 4. Implemented Enhancements Beyond the Base Paper
-1. **Explainable AI (SHAP Engine):** Transparent global factor decomposition and individual student waterfall attribution.
-2. **Dual Modeling Pathways:** Simultaneous continuous score regression and discrete classification.
-3. **Faculty Intervention Advisory Engine:** Automated generation of concrete action plans across Attendance, Remediation, Mentorship, and Wellness.
-4. **Interactive What-If Simulation Sandbox:** Real-time parameter recalculation showing immediate score and risk deltas.
-5. **Decoupled Modern Web SPA:** Tailwind CSS + ApexCharts dashboard deployed on Vercel with a live Flask REST API on Render.
-
-### 5. Research Novelty vs Engineering Enhancement
-- **Research Novelty:** Integrating SHAP game-theoretic attribution with Qin et al.'s Subjective vs. Objective framework, transforming a purely predictive black box into an interpretable institutional early-warning diagnostic tool.
-- **Engineering Enhancement:** Constructing a multi-model Stacking Ensemble combining 7 distinct algorithmic families with automated fallback wrappers for universal CPU compatibility, alongside real-time What-If simulation.
-
-### 6. Missing Features and Known Limitations
-- **Open Critical Defects (P0/P1):** **Zero.** All proposed abstract capabilities are operational.
-- **Environment Compatibility:** On pre-release Python runtimes (e.g., Python 3.14), Scikit-Learn `HistGradientBoosting` serves as an optimized native proxy for LightGBM/CatBoost until upstream C++ wheels are published. On standard Python 3.10/3.11, native C++ packages run automatically.
-
-### 7. Testing & Reproducibility Status
-- **Automated Tests:** `49 passed` in 28.2 seconds (100% pass rate).
-- **Centralized Seeding:** `RANDOM_SEED = 42` across NumPy, Scikit-Learn, and PyTorch.
-- **Pipeline Verification:** Train/test splits isolated prior to fitting transformers; zero target or test leakage.
-
-### 8. Official Audit Documentation
-The full 9-part comprehensive audit documentation is available in the `audit-reports/` directory:
-- [Audit Report 01: Project Inventory & Asset Discovery](audit-reports/01_project_inventory.md)
-- [Audit Report 02: Abstract Requirement Traceability Matrix](audit-reports/02_abstract_requirement_matrix.md)
-- [Audit Report 03: IEEE Base Paper Methodology Comparison](audit-reports/03_ieee_basepaper_comparison.md)
-- [Audit Report 04: Codebase & Functional Component Deep Audit](audit-reports/04_codebase_functional_audit.md)
-- [Audit Report 05: Experimental Results & Comparative Validation](audit-reports/05_experimental_results_comparison.md)
-- [Audit Report 06: Novelty, Enhancements & Base Paper Differentiation](audit-reports/06_novelty_and_enhancements.md)
-- [Audit Report 07: Gap Analysis, Limitations & Improvement Roadmap](audit-reports/07_missing_features_and_gaps.md)
-- [Audit Report 08: Testing, Reproducibility & Verification Guide](audit-reports/08_testing_and_reproducibility.md)
-- [Audit Report 09: Final Comprehensive Audit Summary & Defense Verdict](audit-reports/09_final_audit_summary.md)
-
-### 9. Final Project Status & Defense Readiness
-
-```text
-========================================================================================
-                          OFFICIAL ACADEMIC AUDIT VERDICT
-========================================================================================
-                               READY FOR SUBMISSION
-   • Abstract Compliance:      100.0% Verified (20/20 Requirements)
-   • Base Paper Alignment:     Faithfully Implemented & Defensibly Extended (Qin et al. 2023)
-   • Novelty & Enhancements:   SHAP Explainability + Stacking Ensembles + What-If Sandbox
-   • Test Suite Verification:  49 / 49 Tests Passing (100% Pass Rate)
-   • Live Deployments:         Dual Interfaces Operational (Streamlit + Vercel/Render SPA)
-   • Open Blocking Defects:    0 (Zero Critical / High Bugs)
-========================================================================================
 ```

@@ -39,7 +39,10 @@ from src.config import (
     UCI_RISK_TIERS,
 )
 from src.data_prep import build_feature_views, engineer_features_qin_et_al, load_uci_data
-from src.explain import FacultyInterventionEngine, ModelExplainer, simulate_intervention
+from src.explain import FacultyInterventionEngine, simulate_intervention
+from src import shap_explain
+import json
+from functools import lru_cache
 from src.utils import get_logger, load_artifact, load_json
 
 logger = get_logger("BACKEND_API")
@@ -69,57 +72,25 @@ def add_cors_headers(response):
 # HELPER FUNCTIONS FOR ARTIFACTS
 # ==============================================================================
 
-def get_predictions_df(mode: str = "early_warning", subject: str = "mat") -> pd.DataFrame:
-    path = PREDICTIONS_DIR / f"{mode}_{subject}_test_predictions.csv"
-    if not path.exists():
-        path = PREDICTIONS_DIR / "test_predictions.csv"
-    if path.exists():
-        return pd.read_csv(path)
-
-    # Fallback to loading raw data directly
-    df = load_uci_data(subject=subject)
-    df["predicted_final_score"] = df["G1"].astype(float)
-    df["predicted_risk_tier"] = np.where(
-        df["G1"] < 10, "High Risk", np.where(df["G1"] < 12, "Medium Risk", "Low Risk")
-    )
-    df["risk_score"] = np.where(df["predicted_risk_tier"] == "High Risk", 85.0, 20.0)
-    return df
+from src.deployment import (  # shared with the Streamlit app
+    TASKS,
+    VALID_MODES,
+    VALID_SUBJECTS,
+    explain_student,
+    get_predictions_df,
+    load_deployment,
+    validate_config as _validate_config,
+    FACTS_NOTE,
+    compute_data_facts,
+    predict_with_deployment,
+    summarize_recommendations,
+)
 
 
+@lru_cache(maxsize=8)
 def get_artifacts(mode: str = "early_warning", subject: str = "mat") -> Dict[str, Any]:
-    prep_path = PREPROCESSORS_DIR / f"{mode}_{subject}_preprocessor.joblib"
-    if not prep_path.exists():
-        prep_path = PREPROCESSORS_DIR / "fitted_pipeline.joblib"
-    preprocessor = load_artifact(prep_path) if prep_path.exists() else None
-
-    reg_path = MODELS_DIR / f"{mode}_{subject}_regression_stacking_regressor.joblib"
-    if not reg_path.exists():
-        reg_path = MODELS_DIR / "regression_stacking_regressor.joblib"
-    reg_model = load_artifact(reg_path) if reg_path.exists() else None
-
-    risk_path = MODELS_DIR / f"{mode}_{subject}_risk_stacking_classifier.joblib"
-    if not risk_path.exists():
-        risk_path = MODELS_DIR / "risk_stacking_classifier.joblib"
-    risk_model = load_artifact(risk_path) if risk_path.exists() else None
-
-    exp_path = EXPLAIN_DIR / f"{mode}_{subject}_explainer.joblib"
-    if not exp_path.exists():
-        exp_path = EXPLAIN_DIR / "explainer.joblib"
-    explainer = load_artifact(exp_path) if exp_path.exists() else None
-
-    glob_path = EXPLAIN_DIR / f"{mode}_{subject}_global_explanation.joblib"
-    if not glob_path.exists():
-        glob_path = EXPLAIN_DIR / "global_explanation.joblib"
-    global_exp = load_artifact(glob_path) if glob_path.exists() else None
-
-    return {
-        "preprocessor": preprocessor,
-        "regression_model": reg_model,
-        "risk_model": risk_model,
-        "explainer": explainer,
-        "global_explanation": global_exp,
-    }
-
+    """Cached per-process deployment bundle (see src.deployment.load_deployment)."""
+    return load_deployment(mode=mode, subject=subject)
 
 # ==============================================================================
 # CSV NORMALIZATION & SMART INGESTION
@@ -284,27 +255,19 @@ def get_overview():
     med_risk = int((df["predicted_risk_tier"] == "Medium Risk").sum())
     low_risk = int((df["predicted_risk_tier"] == "Low Risk").sum())
 
-    att_warnings = int((df.get("absences", pd.Series(dtype=float)) >= 10).sum()) if "absences" in df else 18
-    grade_warnings = int((df.get("G1", pd.Series(dtype=float)) < 10).sum()) if "G1" in df else 19
-    discipline_distress = int((df.get("failures", pd.Series(dtype=float)) > 0).sum()) if "failures" in df else 15
-    mean_score = round(float(df["predicted_final_score"].mean()), 2) if "predicted_final_score" in df else 11.5
+    def count(col, fn):
+        return int(fn(df[col]).sum()) if col in df else None
 
-    # Intervention statistics matching the StudentSignals screenshot
-    interventions_overview = {
-        "active": 19,
-        "completed": 6,
-        "students_served": 26,
-        "total_interventions": 33,
-    }
+    att_warnings = count("absences", lambda c: c >= 10)
+    grade_warnings = count("G1", lambda c: c < 10)
+    discipline_distress = count("failures", lambda c: c > 0)
+    mean_score = round(float(df["predicted_final_score"].mean()), 2)
+    predicted_fail = count("predicted_pass_fail", lambda c: c == "Fail")
 
-    # Interventions By Type (Horizontal Bar Chart)
-    by_type = [
-        {"type": "Parent Conference", "count": 19},
-        {"type": "Attendance Contract", "count": 18},
-        {"type": "Academic Tutoring", "count": 16},
-        {"type": "Mentoring Program", "count": 12},
-        {"type": "Counseling & Wellness", "count": 8},
-    ]
+    # Interventions are not tracked: show the engine's recommendations for this watch-list.
+    rec_summary = summarize_recommendations(df)
+    interventions_overview = rec_summary["summary"]
+    by_type = rec_summary["by_type"]
 
     # Interventions By Tier (Donut Chart)
     by_tier = [
@@ -323,7 +286,9 @@ def get_overview():
             "grade_warnings": grade_warnings,
             "discipline_incidents": discipline_distress,
             "mean_score": mean_score,
+            "predicted_fail": predicted_fail,
         },
+        "population": f"{total_students} held-out test students ({mode}, {dataset})",
         "intervention_summary": interventions_overview,
         "by_type": by_type,
         "by_tier": by_tier,
@@ -355,6 +320,8 @@ def get_students():
         "predicted_risk_tier",
         "risk_score",
         "predicted_final_score",
+        "predicted_pass_fail",
+        "prob_fail",
         "G1",
         "studytime",
         "failures",
@@ -382,24 +349,18 @@ def get_student_detail(student_id: str):
 
     student_row = matches.iloc[0].to_dict()
     artifacts = get_artifacts(mode=mode, subject=dataset)
-    explainer: Optional[ModelExplainer] = artifacts.get("explainer")
-    preprocessor = artifacts.get("preprocessor")
-
-    # Local SHAP / Feature Attribution
-    local_drivers = []
-    local_protective = []
-    if explainer is not None and preprocessor is not None:
+    # Genuine SHAP explanations of the exact models behind the displayed predictions
+    explanations: Dict[str, Any] = {}
+    for task in TASKS:
         try:
-            df_single = pd.DataFrame([student_row])
-            df_single_eng = engineer_features_qin_et_al(df_single)
-            X_single, _, _ = build_feature_views(df_single_eng, mode=mode)
-            X_trans = preprocessor.transform(X_single)
-
-            loc_res = explainer.explain_local_instance(X_trans[0])
-            local_drivers = loc_res["top_risk_drivers"]
-            local_protective = loc_res["top_protective_factors"]
-        except Exception as e:
-            logger.warning("Local attribution extraction failed: %s", e)
+            explanations[task] = explain_student(artifacts, task, student_row, mode)
+        except Exception as e:  # explicit failure status, never fabricated values
+            logger.warning("SHAP explanation failed for %s/%s: %s", student_id, task, e)
+            explanations[task] = shap_explain.unavailable(f"Explanation failed: {e}", task=task)
+    for res in explanations.values():
+        res.pop("all_attributions", None)
+    risk_exp = explanations["risk"]
+    local_drivers = risk_exp.get("risk_drivers", [])
 
     # Faculty Actionable Recommendations
     engine = FacultyInterventionEngine()
@@ -412,10 +373,9 @@ def get_student_detail(student_id: str):
 
     return jsonify({
         "profile": student_row,
-        "local_attribution": {
-            "risk_drivers": local_drivers,
-            "protective_factors": local_protective,
-        },
+        # Backward-compatible key: High-Risk class explanation of the deployed risk model
+        "local_attribution": risk_exp,
+        "explanations": explanations,
         "recommendations": recs,
     })
 
@@ -427,39 +387,49 @@ def get_benchmarks():
     """
     mode = request.args.get("mode", "early_warning")
     dataset = request.args.get("dataset", "mat")
-    results = {}
+    results: Dict[str, Any] = {}
     for task in ["regression", "binary", "risk"]:
         csv_path = METRICS_DIR / f"{mode}_{dataset}_{task}_metrics.csv"
         if csv_path.exists():
             df_task = pd.read_csv(csv_path)
+            df_task = df_task.astype(object).where(pd.notna(df_task), None)
             results[task] = df_task.to_dict(orient="records")
         else:
             results[task] = []
+    manifest_path = METRICS_DIR / f"{mode}_{dataset}_run_manifest.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+        results["selected_models"] = manifest["selected_models"]
+        results["cv"] = manifest["cv_selection"]
+        results["n_test"] = manifest["n_test"]
+    results["notes"] = ("Test-split metrics from the saved evaluation files. The deployed model per task is "
+                        "selected by 5-fold CV on the training split; Stacking is shown for comparison and is "
+                        "not assumed to be the best model.")
     return jsonify(results)
-
 
 @app.route("/api/ai-insights", methods=["GET"])
 def get_ai_insights():
     """
-    Returns global SHAP feature importance and subjective vs objective element breakdown (Qin et al. 2023).
+    Returns genuine global SHAP importance (mean |SHAP| over held-out test students) for the
+    deployed model of the requested task (?task=risk|binary|regression, default risk), plus the
+    share of attribution per explicitly defined feature group. Explicit "unavailable" status otherwise.
     """
     mode = request.args.get("mode", "early_warning")
     dataset = request.args.get("dataset", "mat")
     artifacts = get_artifacts(mode=mode, subject=dataset)
-    glob_exp = artifacts.get("global_explanation")
-
-    if glob_exp:
-        return jsonify({
-            "feature_importance": glob_exp.get("feature_importance", [])[:15],
-            "sal_vs_ec": glob_exp.get("sal_vs_ec", {"sal_percentage": 68.0, "ec_percentage": 32.0}),
-            "method": glob_exp.get("method", "SHAP Feature Attribution"),
-        })
-
-    return jsonify({
-        "feature_importance": [],
-        "sal_vs_ec": {"sal_percentage": 65.0, "ec_percentage": 35.0},
-        "method": "SHAP Attribution",
-    })
+    task = request.args.get("task", "risk")
+    if task not in TASKS:
+        return jsonify({"error": f"Unknown task '{task}'. Expected one of {list(TASKS)}."}), 400
+    art = artifacts["shap"].get(task)
+    if art is None:
+        payload = shap_explain.unavailable(artifacts["shap_status"].get(task, "No explanation artifact."),
+                                           task=task, model_name=artifacts["selected_models"][task])
+    else:
+        payload = shap_explain.global_explanation(art, top_k=15)
+    # Data-backed descriptive statistics for the "takeaways" cards (never hardcoded)
+    payload["data_facts"] = compute_data_facts(dataset)
+    payload["data_facts_note"] = FACTS_NOTE
+    return jsonify(payload)
 
 
 @app.route("/api/what-if", methods=["POST"])
@@ -495,8 +465,6 @@ def post_what_if():
     risk_model = artifacts.get("risk_model")
     preprocessor = artifacts.get("preprocessor")
 
-    if reg_model is None or risk_model is None or preprocessor is None:
-        return jsonify({"error": "Models or preprocessor not loaded."}), 500
 
     sim_res = simulate_intervention(
         base_student=student_row,
@@ -505,7 +473,9 @@ def post_what_if():
         regression_model=reg_model,
         risk_model=risk_model,
         mode=mode,
+        binary_model=artifacts["binary_model"],
     )
+    sim_res["models"] = artifacts["selected_models"]
 
     # ==============================================================================
     # GENERATE ACTIONABLE ADVISING SUGGESTIONS
@@ -522,7 +492,7 @@ def post_what_if():
             "type": "positive",
             "icon": "book-open",
             "title": f"Increasing Study Time to {study_hours_map.get(new_study, 'Higher Level')}",
-            "text": f"Upgrading study commitment from {study_hours_map.get(old_study, 'current')} directly improves conceptual mastery, contributing positively to predicted final marks."
+            "text": f"Study time raised from {study_hours_map.get(old_study, 'current')} in the simulation; see the model's predicted change below (an association, not a guaranteed effect)."
         })
     elif new_study < 3:
         suggestions.append({
@@ -530,7 +500,7 @@ def post_what_if():
             "type": "warning",
             "icon": "alert-circle",
             "title": "Low Study Time Vulnerability",
-            "text": "Current study time is below 5 hours/week. Enforcing a structured 5–10 hours/week timetable provides the largest empirical buffer against course failure."
+            "text": "Current study time is below 5 hours/week. In this dataset, students reporting 5 or more hours/week have a lower observed fail rate (see AI Insights); consider a structured 5–10 hours/week timetable."
         })
 
     # 2. Absence recovery impact
@@ -543,7 +513,15 @@ def post_what_if():
             "type": "positive",
             "icon": "check-circle",
             "title": f"Recouping {abs_saved} Missed Sessions",
-            "text": f"Recovering attendance through makeup clinics removes the severe non-linear academic penalty associated with absenteeism."
+            "text": "Attendance improved in the simulation; the model's predicted change is shown below (an association, not a guaranteed effect)."
+        })
+    if new_abs == 0:
+        suggestions.append({
+            "category": "Data Caveat",
+            "type": "warning",
+            "icon": "alert-circle",
+            "title": "Simulating 0 Absences",
+            "text": "In the UCI data every student with a final grade of 0 (most likely absent from the final exam) has 0 recorded absences, so the models associate 0 absences with a very low grade. Treat simulations with 0 absences with caution (dataset artifact, not a real effect)."
         })
     if new_abs >= 10:
         suggestions.append({
@@ -551,7 +529,7 @@ def post_what_if():
             "type": "critical",
             "icon": "alert-triangle",
             "title": "Double-Digit Absences (>= 10)",
-            "text": "Absences remain at 10 or more. Research shows attendance below 80% increases end-term failure rate by over 65%. Establish an Attendance Recovery Contract."
+            "text": "Absences remain at 10 or more. In this dataset, students with 10+ absences have a higher observed fail rate than those with fewer (see AI Insights for the exact figures). Consider an Attendance Recovery Contract."
         })
 
     # 3. Institutional tutoring impact
@@ -575,7 +553,7 @@ def post_what_if():
             "type": "positive",
             "icon": "shield-check",
             "title": f"Cleared {old_fail - new_fail} Prior Subject Deficit(s)",
-            "text": "Remediating past failed topics restores cognitive continuity, eliminating prerequisite drag on current semester exams."
+            "text": "Prior failures reduced in the simulation; the model's predicted change is shown below (an association, not a guaranteed effect)."
         })
     elif old_fail > 0 and new_fail > 0:
         suggestions.append({
@@ -593,7 +571,7 @@ def post_what_if():
             "type": "success",
             "icon": "trending-up",
             "title": f"Successful Risk Demotion: {sim_res['baseline_risk']} ➔ {sim_res['simulated_risk']}",
-            "text": f"The proposed interventions produce an expected final grade gain of {sim_res['score_delta']:+0.2f} points (projected grade: {sim_res['simulated_score']:.1f}/20). Highly recommended for faculty advising sign-off."
+            "text": f"With these changes the deployed model's predicted grade changes by {sim_res['score_delta']:+0.2f} points (to {sim_res['simulated_score']:.1f}/20). This is a model-based what-if estimate, not a guaranteed outcome; review with the student's advisor."
         })
     else:
         suggestions.append({
@@ -646,28 +624,22 @@ def post_upload():
         df_norm = normalize_uploaded_dataframe(df_upload)
 
         artifacts = get_artifacts(mode=mode, subject=dataset)
-        reg_model = artifacts.get("regression_model")
-        risk_model = artifacts.get("risk_model")
-        preprocessor = artifacts.get("preprocessor")
-
-        if reg_model is None or preprocessor is None:
-            return jsonify({"error": "Inference models or preprocessor are not ready."}), 500
+        preprocessor = artifacts["preprocessor"]
 
         # Engineer Qin et al. (2023) features
         df_eng = engineer_features_qin_et_al(df_norm)
         X_view, _, _ = build_feature_views(df_eng, mode=mode)
         X_trans = preprocessor.transform(X_view)
 
-        scores = reg_model.predict(X_trans)
-        risks = risk_model.predict(X_trans) if risk_model else np.zeros(len(df_upload))
+        preds = predict_with_deployment(artifacts, X_trans)
 
         # Format output
         df_scored = df_upload.copy()
         if "student_id" not in df_scored.columns:
             df_scored.insert(0, "student_id", [f"UPL-{i+1:04d}" for i in range(len(df_scored))])
 
-        df_scored["predicted_final_score"] = np.round(scores, 2)
-        df_scored["predicted_risk_tier"] = [INVERSE_UCI_RISK_MAPPING.get(int(r), "Low Risk") for r in risks]
+        for col in ("predicted_final_score", "predicted_pass_fail", "prob_fail", "predicted_risk_tier", "risk_score"):
+            df_scored[col] = preds[col]
         df_scored["studytime"] = df_norm["studytime"]
         df_scored["absences"] = df_norm["absences"]
         df_scored["failures"] = df_norm["failures"]
@@ -676,7 +648,8 @@ def post_upload():
         return jsonify({
             "filename": file.filename,
             "total_records": len(df_scored),
-            "scored_records": df_scored.head(50).to_dict(orient="records"),
+            "scored_records": df_scored.head(50).astype(object).where(pd.notna(df_scored.head(50)), None).to_dict(orient="records"),
+            "models": artifacts["selected_models"],
         })
 
     except Exception as e:

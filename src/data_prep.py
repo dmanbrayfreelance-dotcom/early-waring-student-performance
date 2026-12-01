@@ -13,7 +13,9 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -279,23 +281,71 @@ def build_feature_views(
 # 5. PREPROCESSING PIPELINE
 # ==============================================================================
 
+class CohortRelativeFeatures(BaseEstimator, TransformerMixin):
+    """
+    Recomputes the cohort-relative features (`relative_g1_cohort`, `relative_absence_cohort`)
+    using statistics learned ONLY from the training split.
+
+    `engineer_features_qin_et_al` computes these columns from whatever frame it is given
+    (the full dataset at training time, a single row at dashboard inference time). Placing
+    this transformer first in the fitted pipeline overwrites them with train-fitted values,
+    which (a) removes test-set statistics from the training features and (b) gives correct,
+    non-zero values when scoring a single student.
+    """
+
+    def fit(self, X: pd.DataFrame, y: Any = None) -> "CohortRelativeFeatures":
+        X = pd.DataFrame(X)
+        self.has_g1_ = "G1" in X.columns
+        self.has_absences_ = "absences" in X.columns
+        if self.has_g1_:
+            self.g1_mean_ = float(X["G1"].mean())
+            self.g1_std_ = float(X["G1"].std()) or 1.0
+            self.school_g1_stats_: Dict[str, Tuple[float, float]] = {}
+            if "school" in X.columns:
+                for school, grp in X.groupby("school")["G1"]:
+                    std = grp.std()
+                    std = 1.0 if (pd.isna(std) or std == 0) else float(std)
+                    self.school_g1_stats_[school] = (float(grp.mean()), std)
+        if self.has_absences_:
+            self.abs_mean_ = float(X["absences"].mean())
+            self.abs_std_ = float(X["absences"].std()) or 1.0
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        X = pd.DataFrame(X).copy()
+        if self.has_g1_ and "G1" in X.columns:
+            if "school" in X.columns and self.school_g1_stats_:
+                stats = X["school"].map(self.school_g1_stats_)
+                means = stats.map(lambda s: s[0] if isinstance(s, tuple) else self.g1_mean_)
+                stds = stats.map(lambda s: s[1] if isinstance(s, tuple) else self.g1_std_)
+            else:
+                means, stds = self.g1_mean_, self.g1_std_
+            X["relative_g1_cohort"] = ((X["G1"] - means) / (stds + 1e-5)).astype(float).fillna(0.0)
+        if self.has_absences_ and "absences" in X.columns:
+            X["relative_absence_cohort"] = (
+                (X["absences"] - self.abs_mean_) / (self.abs_std_ + 1e-5)
+            ).astype(float).fillna(0.0)
+        return X
+
+
 def get_preprocessing_pipeline(
     categorical_cols: List[str],
     numeric_cols: List[str],
-) -> ColumnTransformer:
+) -> Pipeline:
     """
-    Builds a leak-free ColumnTransformer pipeline.
-    Standardizes numeric features and One-Hot Encodes categorical features.
+    Builds a leak-free preprocessing pipeline:
+      1. Train-fitted cohort-relative feature recomputation.
+      2. StandardScaler on numeric features + One-Hot Encoding on categorical features.
     Must only be fitted on X_train.
     """
-    preprocessor = ColumnTransformer(
+    columns = ColumnTransformer(
         transformers=[
             ("num", StandardScaler(), numeric_cols),
             ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), categorical_cols),
         ],
         remainder="drop",
     )
-    return preprocessor
+    return Pipeline([("cohort", CohortRelativeFeatures()), ("columns", columns)])
 
 
 # ==============================================================================
@@ -317,7 +367,7 @@ def prepare_dataset(
       - X_train, X_test (transformed numpy arrays)
       - X_train_raw, X_test_raw (untransformed pandas DataFrames)
       - y_train, y_test (dict with 'score', 'binary', 'risk')
-      - preprocessor (fitted ColumnTransformer)
+      - preprocessor (fitted Pipeline: CohortRelativeFeatures -> ColumnTransformer)
       - feature_names (list of transformed feature names)
       - cat_cols, num_cols (raw feature groupings)
       - raw_df (complete raw DataFrame with student_id)
@@ -366,8 +416,9 @@ def prepare_dataset(
 
     # Extract transformed feature names
     cat_feature_names = []
-    if hasattr(preprocessor.named_transformers_["cat"], "get_feature_names_out"):
-        cat_feature_names = list(preprocessor.named_transformers_["cat"].get_feature_names_out(cat_cols))
+    column_step = preprocessor.named_steps["columns"]
+    if hasattr(column_step.named_transformers_["cat"], "get_feature_names_out"):
+        cat_feature_names = list(column_step.named_transformers_["cat"].get_feature_names_out(cat_cols))
     feature_names = num_cols + cat_feature_names
 
     # Optional SMOTE resampling on X_train for imbalanced risk tiers

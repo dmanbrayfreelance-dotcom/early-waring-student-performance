@@ -2,20 +2,28 @@
 Script: train.py
 Description: CLI training and benchmarking pipeline for Explainable Student Academic
              Performance Prediction and At-Risk Early-Warning Dashboard.
-             Implements strict early-warning leakage guards, Stacking Ensembles across
-             7 model families, Qin et al. (2023) feature interactions, SHAP explainers,
-             and artifact persistence for instant Streamlit UI rendering.
+
+Guarantees (Phase 2/3 corrections, see PROJECT_AUDIT_REPORT.md):
+  * Genuine model families only (Linear/Logistic, RF, XGBoost, LightGBM, CatBoost, SVM,
+    TabNet) -- missing libraries raise an ImportError instead of silent substitution.
+  * Each model is trained exactly once per configuration.
+  * Artifacts are written ONLY to configuration-specific paths
+    (e.g. models/early_warning_mat_binary_stacking_classifier.joblib); no shared
+    "generic" artifacts that a later run could overwrite.
+  * Model selection uses 5-fold cross-validation on the TRAINING split only; the test
+    split is used once, for final evaluation.
+  * Early-warning feature views exclude G2/G3 (enforced in src.data_prep).
 
 Usage:
-  python train.py --mode early_warning --dataset mat
-  python train.py --mode both --dataset mat --use-smote
-  python train.py --fast-dev
+  python train.py --mode both --dataset both --output-dir artifacts_staging/run1
+  python train.py --mode early_warning --dataset mat --fast-dev --output-dir artifacts_staging/smoke
 """
 
 from __future__ import annotations
 
 import argparse
-import logging
+import json
+import platform
 import sys
 import time
 from pathlib import Path
@@ -23,375 +31,327 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
+from sklearn.model_selection import KFold, StratifiedKFold, cross_val_score
 
 from src.config import (
     ARTIFACTS_DIR,
-    EXPLAIN_DIR,
+    CV_FOLDS,
     INVERSE_UCI_RISK_MAPPING,
-    METRICS_DIR,
-    MODELS_DIR,
-    PREDICTIONS_DIR,
-    PREPROCESSORS_DIR,
     RANDOM_SEED,
-    UCI_RISK_MAPPING,
+    UCI_PASS_THRESHOLD,
     UCI_RISK_TIERS,
 )
 from src.data_prep import prepare_dataset
 from src.evaluate import (
-    compare_models,
     evaluate_binary_classification,
     evaluate_multiclass_risk,
     evaluate_regression,
 )
-from src.explain import ModelExplainer
 from src.models import (
     get_binary_classification_models,
     get_multiclass_risk_models,
     get_regression_models,
+    require_model_backends,
     train_and_save_model,
 )
 from src.utils import get_logger, save_artifact, save_json
 
 logger = get_logger("TRAIN_PIPELINE")
 
+FAST_DEV_MODELS = {
+    "regression": ["Linear Regression", "Random Forest Regressor", "Stacking Regressor"],
+    "classification": ["Logistic Regression", "Random Forest Classifier", "Stacking Classifier"],
+}
+
+# CV selection criteria (computed on the training split only)
+CV_SCORING = {
+    "regression": "neg_root_mean_squared_error",  # higher is better
+    "binary": "roc_auc",
+    "risk": "f1_macro",
+}
+
 
 def parse_arguments() -> argparse.Namespace:
-    """Parses command line arguments for training configuration."""
     parser = argparse.ArgumentParser(
         description="Explainable Student Performance Prediction & Early-Warning Training Pipeline."
     )
-    parser.add_argument(
-        "--mode",
-        type=str,
-        choices=["early_warning", "full_feature", "both"],
-        default="early_warning",
-        help="Feature view mode: 'early_warning' (strictly excludes downstream marks), 'full_feature' (includes G2), or 'both'.",
-    )
-    parser.add_argument(
-        "--dataset",
-        type=str,
-        choices=["mat", "por", "both"],
-        default="mat",
-        help="UCI Dataset to train on: 'mat' (Mathematics), 'por' (Portuguese), or 'both'.",
-    )
-    parser.add_argument(
-        "--use-smote",
-        action="store_true",
-        default=False,
-        help="Apply SMOTE resampling to the training split for minority risk tiers.",
-    )
-    parser.add_argument(
-        "--fast-dev",
-        action="store_true",
-        default=False,
-        help="Fast development mode: train a curated subset of representative models for rapid verification.",
-    )
+    parser.add_argument("--mode", choices=["early_warning", "full_feature", "both"], default="early_warning",
+                        help="'early_warning' excludes G2/G3; 'full_feature' adds G2; 'both' runs both.")
+    parser.add_argument("--dataset", choices=["mat", "por", "both"], default="mat",
+                        help="UCI dataset: 'mat', 'por' or 'both'.")
+    parser.add_argument("--output-dir", type=str, default=str(ARTIFACTS_DIR),
+                        help="Root directory for artifacts (use a staging directory, then promote).")
+    parser.add_argument("--use-smote", action="store_true", default=False,
+                        help="Apply SMOTE to the training split for the risk task.")
+    parser.add_argument("--fast-dev", action="store_true", default=False,
+                        help="Smoke test: LR, RF and the full 7-family stacking ensemble only.")
+    parser.add_argument("--no-cv-select", action="store_true", default=False,
+                        help="Skip CV-based model selection (Stacking is then used as the deployed model).")
+    parser.add_argument("--explain", action="store_true", default=False,
+                        help="Also build explainer artifacts (SHAP integration is completed in Phase 4).")
     return parser.parse_args()
+
+
+def _output_dirs(root: Path) -> Dict[str, Path]:
+    dirs = {name: root / name for name in ["models", "preprocessors", "metrics", "predictions", "explainability"]}
+    for d in dirs.values():
+        d.mkdir(parents=True, exist_ok=True)
+    return dirs
+
+
+def describe_estimator(model: Any) -> Dict[str, Any]:
+    """Records the actual (not labelled) estimator classes, including stack members and TabNet internals."""
+    def cls(obj: Any) -> str:
+        return f"{type(obj).__module__}.{type(obj).__name__}"
+
+    info: Dict[str, Any] = {"class": cls(model)}
+    inner = getattr(model, "model_", None)
+    if inner is not None:
+        info["inner_class"] = cls(inner)
+    if hasattr(model, "named_estimators_"):
+        info["stack_base_estimators"] = {
+            name: (cls(est) + (f" -> {cls(est.model_)}" if hasattr(est, "model_") else ""))
+            for name, est in model.named_estimators_.items()
+        }
+        info["stack_final_estimator"] = cls(model.final_estimator_)
+        info["stack_cv"] = model.cv
+    return info
+
+
+def _cv_score(model: Any, X: np.ndarray, y: np.ndarray, task: str) -> Optional[float]:
+    if task == "regression":
+        splitter = KFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_SEED)
+    else:
+        splitter = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_SEED)
+    # Stacking already parallelises internally; avoid nested process pools.
+    outer_jobs = 1 if "Stacking" in type(model).__name__ else -1
+    scores = cross_val_score(clone(model), X, y, cv=splitter, scoring=CV_SCORING[task], n_jobs=outer_jobs)
+    return float(np.mean(scores))
+
+
+def _run_task(
+    task: str,
+    models: Dict[str, Any],
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    X_test: np.ndarray,
+    y_test: np.ndarray,
+    prefix: str,
+    dirs: Dict[str, Path],
+    cv_select: bool,
+    X_fit: Optional[np.ndarray] = None,
+    y_fit: Optional[np.ndarray] = None,
+) -> Dict[str, Any]:
+    """Trains, cross-validates, saves and test-evaluates every model of one task."""
+    X_fit = X_train if X_fit is None else X_fit
+    y_fit = y_train if y_fit is None else y_fit
+    results: List[Dict[str, Any]] = []
+    fitted: Dict[str, Any] = {}
+    manifest: Dict[str, Any] = {}
+
+    for name, model in models.items():
+        cv_seconds, cv_score = 0.0, None
+        if cv_select:
+            t0 = time.time()
+            cv_score = _cv_score(model, X_train, y_train, task)
+            cv_seconds = time.time() - t0
+
+        t0 = time.time()
+        train_and_save_model(model=model, model_name=name, task=f"{prefix}_{task}",
+                             X_train=X_fit, y_train=y_fit, save=True, save_dir=dirs["models"])
+        fit_seconds = time.time() - t0
+        fitted[name] = model
+
+        if task == "regression":
+            preds = np.asarray(model.predict(X_test)).ravel()
+            metrics = evaluate_regression(y_test, preds, model_name=name, generate_plots=False)
+        elif task == "binary":
+            preds = np.asarray(model.predict(X_test)).ravel().astype(int)
+            probs = model.predict_proba(X_test)
+            metrics = evaluate_binary_classification(
+                y_true=np.where(y_test == 1, "Pass", "Fail"),
+                y_pred=np.where(preds == 1, "Pass", "Fail"),
+                y_prob=probs, model_name=name, pos_label="Pass", generate_plots=False,
+            )
+        else:
+            preds = np.asarray(model.predict(X_test)).ravel().astype(int)
+            probs = model.predict_proba(X_test)
+            metrics = evaluate_multiclass_risk(
+                y_true=[INVERSE_UCI_RISK_MAPPING[int(v)] for v in y_test],
+                y_pred=[INVERSE_UCI_RISK_MAPPING[int(v)] for v in preds],
+                y_prob=probs, model_name=name, class_names=UCI_RISK_TIERS, generate_plots=False,
+            )
+
+        metrics["cv_metric"] = CV_SCORING[task]
+        metrics["cv_score"] = round(cv_score, 4) if cv_score is not None else None
+        metrics["fit_seconds"] = round(fit_seconds, 2)
+        metrics["cv_seconds"] = round(cv_seconds, 2)
+        metrics["estimator_class"] = describe_estimator(model)["class"]
+        results.append(metrics)
+        manifest[name] = describe_estimator(model)
+        manifest[name].update({"fit_seconds": round(fit_seconds, 2), "cv_seconds": round(cv_seconds, 2)})
+        logger.info("[%s/%s] %s: fit %.1fs, cv %.1fs, cv_score=%s", prefix, task, name, fit_seconds, cv_seconds,
+                    None if cv_score is None else round(cv_score, 4))
+
+    df = pd.DataFrame(results)
+    if cv_select:
+        best_name = df.sort_values("cv_score", ascending=False).iloc[0]["model_name"]
+    else:
+        best_name = next(n for n in fitted if "Stacking" in n)
+    df["selected_by_cv"] = df["model_name"] == best_name
+
+    df.to_csv(dirs["metrics"] / f"{prefix}_{task}_metrics.csv", index=False)
+    save_json(results, dirs["metrics"] / f"{prefix}_{task}_metrics.json")
+    return {"df": df, "fitted": fitted, "best_name": best_name, "manifest": manifest}
 
 
 def run_training_experiment(
     mode: str,
     subject: str,
+    out_root: Path,
     use_smote: bool = False,
     fast_dev: bool = False,
+    cv_select: bool = True,
+    explain: bool = False,
 ) -> Dict[str, Any]:
-    """
-    Executes a complete training and benchmarking cycle for a specific mode and dataset.
-    """
     start_time = time.time()
+    prefix = f"{mode}_{subject}"
+    dirs = _output_dirs(out_root)
     logger.info("=" * 80)
-    logger.info("STARTING EXPERIMENT: Mode='%s', Dataset='%s', SMOTE=%s, FastDev=%s", mode, subject, use_smote, fast_dev)
-    logger.info("=" * 80)
+    logger.info("EXPERIMENT %s | SMOTE=%s FastDev=%s CV-select=%s -> %s", prefix, use_smote, fast_dev, cv_select, out_root)
 
-    # 1. Prepare Dataset (with strict early_warning leakage boundaries)
-    data_bundle = prepare_dataset(
-        subject=subject,
-        mode=mode,
-        use_smote=use_smote,
-        random_state=RANDOM_SEED,
-    )
+    data = prepare_dataset(subject=subject, mode=mode, use_smote=use_smote, random_state=RANDOM_SEED)
+    X_train, X_test = data["X_train"], data["X_test"]
+    y_train, y_test = data["y_train"], data["y_test"]
+    feature_names = data["feature_names"]
 
-    X_train = data_bundle["X_train"]
-    X_test = data_bundle["X_test"]
-    y_train = data_bundle["y_train"]
-    y_test = data_bundle["y_test"]
-    preprocessor = data_bundle["preprocessor"]
-    feature_names = data_bundle["feature_names"]
-    test_students = data_bundle["test_student_df"]
+    # Leakage guard (defence in depth): downstream grades never appear in early-warning features.
+    if mode == "early_warning":
+        leaked = [f for f in feature_names if f in ("G2", "G3")]
+        if leaked:
+            raise RuntimeError(f"Downstream grade leakage detected in early-warning features: {leaked}")
 
-    # Persist fitted preprocessor
-    prep_filename = f"{mode}_{subject}_preprocessor.joblib"
-    save_artifact(preprocessor, PREPROCESSORS_DIR / prep_filename)
-    # Also save as default pipeline
-    save_artifact(preprocessor, PREPROCESSORS_DIR / "fitted_pipeline.joblib")
-    save_artifact(feature_names, PREPROCESSORS_DIR / f"{mode}_{subject}_feature_names.joblib")
-    save_artifact(feature_names, PREPROCESSORS_DIR / "feature_names.joblib")
+    save_artifact(data["preprocessor"], dirs["preprocessors"] / f"{prefix}_preprocessor.joblib")
+    save_artifact(feature_names, dirs["preprocessors"] / f"{prefix}_feature_names.joblib")
 
-    # ==========================================================================
-    # TASK A: CONTINUOUS SCORE REGRESSION (G3)
-    # ==========================================================================
-    logger.info("--- Training Task A: Continuous Final Score Regression ---")
-    reg_models = get_regression_models(random_state=RANDOM_SEED)
-    if fast_dev:
-        # In fast dev mode, select key representative estimators
-        reg_models = {
-            k: v for k, v in reg_models.items()
-            if k in ["Linear Regression", "Random Forest Regressor", "Stacking Regressor"]
-        }
+    def pick(models: Dict[str, Any], kind: str) -> Dict[str, Any]:
+        return {k: v for k, v in models.items() if k in FAST_DEV_MODELS[kind]} if fast_dev else models
 
-    reg_results: List[Dict[str, Any]] = []
-    fitted_reg_models: Dict[str, Any] = {}
+    timings: Dict[str, float] = {}
 
-    for name, model in reg_models.items():
-        clean_name = name.lower().replace(" ", "_")
-        train_and_save_model(
-            model=model,
-            model_name=name,
-            task=f"{mode}_{subject}_regression",
-            X_train=X_train,
-            y_train=y_train["score"],
-            save=True,
-        )
-        # Also save with standard prefix for app.py default loading
-        train_and_save_model(
-            model=model,
-            model_name=name,
-            task="regression",
-            X_train=X_train,
-            y_train=y_train["score"],
-            save=True,
-        )
-        fitted_reg_models[name] = model
+    t0 = time.time()
+    reg = _run_task("regression", pick(get_regression_models(RANDOM_SEED), "regression"),
+                    X_train, y_train["score"], X_test, y_test["score"], prefix, dirs, cv_select)
+    timings["regression_seconds"] = round(time.time() - t0, 1)
 
-        # Evaluate on test set
-        preds = model.predict(X_test)
-        metrics = evaluate_regression(
-            y_true=y_test["score"],
-            y_pred=preds,
-            model_name=name,
-            generate_plots=False,
-        )
-        reg_results.append(metrics)
+    t0 = time.time()
+    binr = _run_task("binary", pick(get_binary_classification_models(RANDOM_SEED), "classification"),
+                     X_train, y_train["binary"], X_test, y_test["binary"], prefix, dirs, cv_select)
+    timings["binary_seconds"] = round(time.time() - t0, 1)
 
-    df_reg_metrics = pd.DataFrame(reg_results).sort_values(by="RMSE", ascending=True).reset_index(drop=True)
-    df_reg_metrics.to_csv(METRICS_DIR / f"{mode}_{subject}_regression_metrics.csv", index=False)
-    save_json(reg_results, METRICS_DIR / f"{mode}_{subject}_regression_metrics.json")
+    t0 = time.time()
+    risk = _run_task("risk", pick(get_multiclass_risk_models(RANDOM_SEED), "classification"),
+                     X_train, y_train["risk"], X_test, y_test["risk"], prefix, dirs, cv_select,
+                     X_fit=y_train.get("X_train_smote_risk"), y_fit=y_train.get("risk_smote"))
+    timings["risk_seconds"] = round(time.time() - t0, 1)
 
-    # ==========================================================================
-    # TASK B: BINARY ACADEMIC CLASSIFICATION (PASS / FAIL)
-    # ==========================================================================
-    logger.info("--- Training Task B: Binary Pass/Fail Classification ---")
-    bin_models = get_binary_classification_models(random_state=RANDOM_SEED)
-    if fast_dev:
-        bin_models = {
-            k: v for k, v in bin_models.items()
-            if k in ["Logistic Regression", "Random Forest Classifier", "Stacking Classifier"]
-        }
+    # ------------------------------------------------------------------
+    # Watch-list predictions on the held-out test students (CV-selected models)
+    # ------------------------------------------------------------------
+    reg_model = reg["fitted"][reg["best_name"]]
+    bin_model = binr["fitted"][binr["best_name"]]
+    risk_model = risk["fitted"][risk["best_name"]]
 
-    bin_results: List[Dict[str, Any]] = []
-    fitted_bin_models: Dict[str, Any] = {}
+    pred_scores = np.asarray(reg_model.predict(X_test)).ravel()
+    bin_probs = bin_model.predict_proba(X_test)
+    bin_pred = np.asarray(bin_model.predict(X_test)).ravel().astype(int)
+    risk_codes = np.asarray(risk_model.predict(X_test)).ravel().astype(int)
+    risk_probs = risk_model.predict_proba(X_test)
 
-    y_test_bin_labels = np.where(y_test["binary"] == 1, "Pass", "Fail")
+    pred_df = data["test_student_df"].copy()
+    pred_df["actual_final_score"] = y_test["score"]
+    pred_df["predicted_final_score"] = np.round(pred_scores, 2)
+    pred_df["actual_pass_fail"] = np.where(y_test["binary"] == 1, "Pass", "Fail")
+    pred_df["predicted_pass_fail"] = np.where(bin_pred == 1, "Pass", "Fail")  # from the binary classifier
+    pred_df["prob_fail"] = np.round(bin_probs[:, 0], 3)
+    pred_df["predicted_pass_fail_from_score"] = np.where(pred_scores >= UCI_PASS_THRESHOLD, "Pass", "Fail")
+    pred_df["actual_risk_tier"] = [INVERSE_UCI_RISK_MAPPING[int(c)] for c in y_test["risk"]]
+    pred_df["predicted_risk_tier"] = [INVERSE_UCI_RISK_MAPPING[int(c)] for c in risk_codes]
+    pred_df["prob_low_risk"] = np.round(risk_probs[:, 0], 3)
+    pred_df["prob_medium_risk"] = np.round(risk_probs[:, 1], 3)
+    pred_df["prob_high_risk"] = np.round(risk_probs[:, 2], 3)
+    pred_df["risk_score"] = np.round(risk_probs[:, 2] * 100.0, 1)
+    pred_df["regression_model"] = reg["best_name"]
+    pred_df["binary_model"] = binr["best_name"]
+    pred_df["risk_model"] = risk["best_name"]
+    pred_df.to_csv(dirs["predictions"] / f"{prefix}_test_predictions.csv", index=False)
 
-    for name, model in bin_models.items():
-        train_and_save_model(
-            model=model,
-            model_name=name,
-            task=f"{mode}_{subject}_binary",
-            X_train=X_train,
-            y_train=y_train["binary"],
-            save=True,
-        )
-        train_and_save_model(
-            model=model,
-            model_name=name,
-            task="binary",
-            X_train=X_train,
-            y_train=y_train["binary"],
-            save=True,
-        )
-        fitted_bin_models[name] = model
+    if explain:
+        from src.explain import ModelExplainer
+        explainer = ModelExplainer(model=risk_model, feature_names=feature_names, task="multiclass_risk")
+        explainer.fit(X_train)
+        save_artifact(explainer, dirs["explainability"] / f"{prefix}_explainer.joblib")
+        save_artifact(explainer.explain_global(X_test), dirs["explainability"] / f"{prefix}_global_explanation.joblib")
 
-        preds_int = model.predict(X_test)
-        preds_labels = np.where(np.array(preds_int) == 1, "Pass", "Fail")
-        probs = model.predict_proba(X_test) if hasattr(model, "predict_proba") else None
-
-        metrics = evaluate_binary_classification(
-            y_true=y_test_bin_labels,
-            y_pred=preds_labels,
-            y_prob=probs,
-            model_name=name,
-            pos_label="Pass",
-            generate_plots=False,
-        )
-        bin_results.append(metrics)
-
-    df_bin_metrics = pd.DataFrame(bin_results).sort_values(by="F1", ascending=False).reset_index(drop=True)
-    df_bin_metrics.to_csv(METRICS_DIR / f"{mode}_{subject}_binary_metrics.csv", index=False)
-    save_json(bin_results, METRICS_DIR / f"{mode}_{subject}_binary_metrics.json")
-
-    # ==========================================================================
-    # TASK C: THREE-LEVEL ACADEMIC RISK CLASSIFICATION (QIN ET AL. 2023)
-    # ==========================================================================
-    logger.info("--- Training Task C: Multi-Tier Academic Risk Classification ---")
-    risk_models = get_multiclass_risk_models(random_state=RANDOM_SEED)
-    if fast_dev:
-        risk_models = {
-            k: v for k, v in risk_models.items()
-            if k in ["Logistic Regression", "Random Forest Classifier", "Stacking Classifier"]
-        }
-
-    risk_results: List[Dict[str, Any]] = []
-    fitted_risk_models: Dict[str, Any] = {}
-
-    # Use SMOTE training split if available
-    X_train_risk = y_train.get("X_train_smote_risk", X_train)
-    y_train_risk = y_train.get("risk_smote", y_train["risk"])
-
-    y_test_risk_labels = [INVERSE_UCI_RISK_MAPPING[val] for val in y_test["risk"]]
-
-    for name, model in risk_models.items():
-        train_and_save_model(
-            model=model,
-            model_name=name,
-            task=f"{mode}_{subject}_risk",
-            X_train=X_train_risk,
-            y_train=y_train_risk,
-            save=True,
-        )
-        train_and_save_model(
-            model=model,
-            model_name=name,
-            task="risk",
-            X_train=X_train_risk,
-            y_train=y_train_risk,
-            save=True,
-        )
-        fitted_risk_models[name] = model
-
-        preds_code = model.predict(X_test)
-        preds_risk_labels = [INVERSE_UCI_RISK_MAPPING.get(int(c), "Low Risk") for c in preds_code]
-        probs = model.predict_proba(X_test) if hasattr(model, "predict_proba") else None
-
-        metrics = evaluate_multiclass_risk(
-            y_true=y_test_risk_labels,
-            y_pred=preds_risk_labels,
-            y_prob=probs,
-            model_name=name,
-            class_names=UCI_RISK_TIERS,
-            generate_plots=False,
-        )
-        risk_results.append(metrics)
-
-    df_risk_metrics = pd.DataFrame(risk_results).sort_values(by="Macro_F1", ascending=False).reset_index(drop=True)
-    df_risk_metrics.to_csv(METRICS_DIR / f"{mode}_{subject}_risk_metrics.csv", index=False)
-    save_json(risk_results, METRICS_DIR / f"{mode}_{subject}_risk_metrics.json")
-
-    # ==========================================================================
-    # EXPLAINABILITY & SHAP ARTIFACT GENERATION
-    # ==========================================================================
-    logger.info("--- Generating Global Explainability & SHAP Values ---")
-    # Select best risk model for explanations
-    best_risk_model_name = df_risk_metrics.iloc[0]["model_name"]
-    best_risk_model = fitted_risk_models[best_risk_model_name]
-
-    explainer = ModelExplainer(
-        model=best_risk_model,
-        feature_names=feature_names,
-        task="multiclass_risk",
-    )
-    explainer.fit(X_train)
-    global_exp = explainer.explain_global(X_test)
-
-    # Persist explainer and precomputed explanation
-    save_artifact(explainer, EXPLAIN_DIR / f"{mode}_{subject}_explainer.joblib")
-    save_artifact(explainer, EXPLAIN_DIR / "explainer.joblib")
-    save_artifact(global_exp, EXPLAIN_DIR / f"{mode}_{subject}_global_explanation.joblib")
-    save_artifact(global_exp, EXPLAIN_DIR / "global_explanation.joblib")
-
-    # ==========================================================================
-    # TEST PREDICTIONS DATASET FOR INSTANT APP RENDERING
-    # ==========================================================================
-    logger.info("--- Generating and Persisting Test Set Watchlist Predictions ---")
-    best_reg_name = df_reg_metrics.iloc[0]["model_name"]
-    best_reg_model = fitted_reg_models[best_reg_name]
-
-    pred_scores = best_reg_model.predict(X_test)
-    pred_risk_codes = best_risk_model.predict(X_test)
-    pred_risk_probs = best_risk_model.predict_proba(X_test) if hasattr(best_risk_model, "predict_proba") else np.zeros((len(X_test), 3))
-
-    predictions_df = test_students.copy()
-    predictions_df["actual_final_score"] = y_test["score"]
-    predictions_df["predicted_final_score"] = np.round(pred_scores, 2)
-    predictions_df["actual_pass_fail"] = y_test_bin_labels
-    predictions_df["predicted_pass_fail"] = np.where(pred_scores >= 10.0, "Pass", "Fail")
-    predictions_df["actual_risk_tier"] = y_test_risk_labels
-    predictions_df["predicted_risk_tier"] = [INVERSE_UCI_RISK_MAPPING.get(int(c), "Low Risk") for c in pred_risk_codes]
-
-    if pred_risk_probs.shape[1] >= 3:
-        predictions_df["prob_low_risk"] = np.round(pred_risk_probs[:, 0], 3)
-        predictions_df["prob_medium_risk"] = np.round(pred_risk_probs[:, 1], 3)
-        predictions_df["prob_high_risk"] = np.round(pred_risk_probs[:, 2], 3)
-        predictions_df["risk_score"] = np.round(pred_risk_probs[:, 2] * 100.0, 1)
-    else:
-        predictions_df["risk_score"] = np.where(predictions_df["predicted_risk_tier"] == "High Risk", 90.0, 20.0)
-
-    # Save predictions
-    pred_csv_path = PREDICTIONS_DIR / f"{mode}_{subject}_test_predictions.csv"
-    predictions_df.to_csv(pred_csv_path, index=False)
-    predictions_df.to_csv(PREDICTIONS_DIR / "test_predictions.csv", index=False)
-
-    elapsed = time.time() - start_time
-    logger.info("Completed experiment [%s, %s] in %.2f seconds.", mode, subject, elapsed)
-
-    # ==========================================================================
-    # DISPLAY BENCHMARK SUMMARY TABLES
-    # ==========================================================================
-    print("\n" + "=" * 90)
-    print(f"BENCHMARK SUMMARY: Mode = '{mode}' | Dataset = '{subject.upper()}' | Elapsed = {elapsed:.1f}s")
-    print("=" * 90)
-
-    print("\n[TASK A: REGRESSION - FINAL GRADE G3 (0 - 20)]")
-    print(df_reg_metrics[["model_name", "RMSE", "MAE", "R2"]].to_string(index=False))
-
-    print("\n[TASK B: BINARY CLASSIFICATION - PASS (>=10) / FAIL (<10)]")
-    cols_bin = [c for c in ["model_name", "Accuracy", "Precision", "Recall", "F1", "ROC_AUC"] if c in df_bin_metrics.columns]
-    print(df_bin_metrics[cols_bin].to_string(index=False))
-
-    print("\n[TASK C: MULTI-TIER RISK (IEEE Qin et al. 2023 Prioritizing High-Risk Recall)]")
-    cols_risk = [c for c in ["model_name", "Accuracy", "Macro_F1", "Weighted_F1", "High_Risk_Recall"] if c in df_risk_metrics.columns]
-    print(df_risk_metrics[cols_risk].to_string(index=False))
-    print("=" * 90 + "\n")
-
-    return {
+    elapsed = round(time.time() - start_time, 1)
+    manifest = {
+        "configuration": prefix,
         "mode": mode,
         "dataset": subject,
-        "reg_metrics": df_reg_metrics,
-        "bin_metrics": df_bin_metrics,
-        "risk_metrics": df_risk_metrics,
-        "elapsed_seconds": elapsed,
+        "n_train": int(len(X_train)),
+        "n_test": int(len(X_test)),
+        "n_features": int(len(feature_names)),
+        "downstream_grades_in_features": [f for f in feature_names if f in ("G2", "G3")],
+        "use_smote": use_smote,
+        "fast_dev": fast_dev,
+        "cv_selection": {"enabled": cv_select, "folds": CV_FOLDS, "scoring": CV_SCORING},
+        "selected_models": {"regression": reg["best_name"], "binary": binr["best_name"], "risk": risk["best_name"]},
+        "models": {"regression": reg["manifest"], "binary": binr["manifest"], "risk": risk["manifest"]},
+        "timings": {**timings, "total_seconds": elapsed},
     }
+    save_json(manifest, out_root / "metrics" / f"{prefix}_run_manifest.json")
+
+    print("\n" + "=" * 90)
+    print(f"SUMMARY {prefix.upper()} | {elapsed:.1f}s | selected: {manifest['selected_models']}")
+    print(reg["df"][["model_name", "RMSE", "MAE", "R2", "cv_score", "fit_seconds"]].to_string(index=False))
+    print(binr["df"][["model_name", "Accuracy", "F1", "Fail_Recall", "ROC_AUC", "PR_AUC_Fail", "cv_score", "fit_seconds"]].to_string(index=False))
+    print(risk["df"][["model_name", "Accuracy", "Macro_F1", "High_Risk_Recall", "Multiclass_ROC_AUC", "cv_score", "fit_seconds"]].to_string(index=False))
+    print("=" * 90 + "\n")
+    return manifest
 
 
 def main() -> None:
-    """CLI Entrypoint for Model Training and Benchmarking."""
     args = parse_arguments()
+    require_model_backends()  # fail fast before any training
 
+    out_root = Path(args.output_dir)
     modes = ["early_warning", "full_feature"] if args.mode == "both" else [args.mode]
     subjects = ["mat", "por"] if args.dataset == "both" else [args.dataset]
 
-    results = []
-    for m in modes:
-        for s in subjects:
-            res = run_training_experiment(
-                mode=m,
-                subject=s,
-                use_smote=args.use_smote,
-                fast_dev=args.fast_dev,
-            )
-            results.append(res)
+    run_start = time.time()
+    manifests = [
+        run_training_experiment(m, s, out_root, use_smote=args.use_smote, fast_dev=args.fast_dev,
+                                cv_select=not args.no_cv_select, explain=args.explain)
+        for m in modes for s in subjects
+    ]
 
-    logger.info("All training experiments completed successfully.")
+    from importlib import metadata
+    versions = {}
+    for dist in ["numpy", "pandas", "scikit-learn", "xgboost", "lightgbm", "catboost", "torch", "pytorch-tabnet"]:
+        try:
+            versions[dist] = metadata.version(dist)
+        except metadata.PackageNotFoundError:
+            versions[dist] = "missing"
+    save_json({
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "library_versions": versions,
+        "command": " ".join(sys.argv),
+        "configurations": [m["configuration"] for m in manifests],
+        "total_seconds": round(time.time() - run_start, 1),
+    }, out_root / f"run_summary_{'+'.join(m['configuration'] for m in manifests)}.json")
+    logger.info("All training experiments completed in %.1fs.", time.time() - run_start)
 
 
 if __name__ == "__main__":

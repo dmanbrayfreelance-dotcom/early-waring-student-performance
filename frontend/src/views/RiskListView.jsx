@@ -141,8 +141,9 @@ export default function RiskListView({
               <tr>
                 <th className="px-5 py-3">Student ID</th>
                 <th className="px-4 py-3">Predicted Risk</th>
-                <th className="px-4 py-3">Risk Score</th>
+                <th className="px-4 py-3">P(High Risk)</th>
                 <th className="px-4 py-3">Predicted Grade (G3)</th>
+                <th className="px-4 py-3">Pass/Fail (P(Fail))</th>
                 <th className="px-4 py-3">Early Grade (G1)</th>
                 <th className="px-4 py-3">Study Time</th>
                 <th className="px-4 py-3">Failures</th>
@@ -153,13 +154,13 @@ export default function RiskListView({
             <tbody className="divide-y divide-slate-100 font-medium">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-8 text-slate-400">
+                  <td colSpan={10} className="text-center py-8 text-slate-400">
                     Loading student risk watchlist...
                   </td>
                 </tr>
               ) : students.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-8 text-slate-400">
+                  <td colSpan={10} className="text-center py-8 text-slate-400">
                     No students match the active filter criteria.
                   </td>
                 </tr>
@@ -181,6 +182,14 @@ export default function RiskListView({
                     </td>
                     <td className="px-4 py-3 font-bold text-slate-900">
                       {(s.predicted_final_score || 0).toFixed(1)} / 20
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={s.predicted_pass_fail === "Fail" ? "text-red-600 font-bold" : "text-emerald-600 font-bold"}>
+                        {s.predicted_pass_fail ?? "--"}
+                      </span>
+                      <span className="text-slate-400 ml-1">
+                        ({s.prob_fail !== undefined && s.prob_fail !== null ? Number(s.prob_fail).toFixed(2) : "--"})
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-slate-600">{s.G1 ?? "--"} / 20</td>
                     <td className="px-4 py-3 text-slate-600">{s.studytime ?? "--"}</td>
@@ -254,6 +263,13 @@ export default function RiskListView({
               <div className="text-base font-bold text-slate-900 mt-1">
                 {(profile.predicted_final_score || 0).toFixed(1)} / 20
               </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                Pass/Fail classifier:{" "}
+                <span className={profile.predicted_pass_fail === "Fail" ? "text-red-600 font-bold" : "text-emerald-600 font-bold"}>
+                  {profile.predicted_pass_fail ?? "--"}
+                </span>{" "}
+                (P(Fail) = {profile.prob_fail !== undefined && profile.prob_fail !== null ? Number(profile.prob_fail).toFixed(3) : "--"})
+              </div>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
               <div className="text-[11px] text-slate-500 font-medium">Early Grade (G1)</div>
@@ -278,9 +294,14 @@ export default function RiskListView({
           {/* Local SHAP + Recommendations */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800 mb-3">
-                Local Risk Attributions (Drivers vs Protective)
+              <h3 className="text-sm font-semibold text-slate-800 mb-1">
+                Local SHAP Attributions (Drivers vs Protective)
               </h3>
+              <p className="text-[11px] text-slate-400 mb-3">
+                {selectedStudentDetail?.local_attribution?.status === "available"
+                  ? `${selectedStudentDetail.local_attribution.method} · ${selectedStudentDetail.local_attribution.model_name} · P(${selectedStudentDetail.local_attribution.target_class}) = ${Number(selectedStudentDetail.local_attribution.target_probability).toFixed(3)} · units: ${selectedStudentDetail.local_attribution.output_space_label}`
+                  : ""}
+              </p>
               <div className="h-64">
                 {localShapConfig.categories.length > 0 ? (
                   <ApexChart
@@ -291,7 +312,9 @@ export default function RiskListView({
                   />
                 ) : (
                   <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                    No local attributions available.
+                    {selectedStudentDetail?.local_attribution?.reason
+                      ? `SHAP explanation unavailable: ${selectedStudentDetail.local_attribution.reason}`
+                      : "No local attributions available."}
                   </div>
                 )}
               </div>

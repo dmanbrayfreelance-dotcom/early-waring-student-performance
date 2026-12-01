@@ -25,6 +25,7 @@ from sklearn.metrics import (
     f1_score,
     mean_absolute_error,
     mean_squared_error,
+    average_precision_score,
     precision_recall_curve,
     precision_score,
     r2_score,
@@ -131,17 +132,24 @@ def evaluate_binary_classification(
 
     cm = confusion_matrix(y_t, y_p, labels=["Fail", "Pass"])
 
+    # Early-warning focus: the at-risk ("Fail") class is what educators must catch.
+    neg_label = "Fail" if pos_label == "Pass" else "Pass"
+    fail_prec = float(precision_score(y_t, y_p, pos_label=neg_label, zero_division=0))
+    fail_rec = float(recall_score(y_t, y_p, pos_label=neg_label, zero_division=0))
+
     roc_auc: Optional[float] = None
+    pr_auc_fail: Optional[float] = None
     if y_prob is not None:
-        try:
-            # If probabilities are 2D, extract probability for positive class
-            if y_prob.ndim == 2:
-                prob_pos = y_prob[:, 1]
-            else:
-                prob_pos = y_prob
-            roc_auc = float(roc_auc_score((y_t == pos_label).astype(int), prob_pos))
-        except Exception:
-            pass
+        y_prob = np.asarray(y_prob, dtype=float)
+        # Column 1 of a 2-D probability matrix must be P(pos_label), i.e. classes_ == [0 (Fail), 1 (Pass)].
+        prob_pos = y_prob[:, 1] if y_prob.ndim == 2 else y_prob
+        y_is_pos = (y_t == pos_label).astype(int)
+        if len(np.unique(y_is_pos)) == 2:
+            roc_auc = float(roc_auc_score(y_is_pos, prob_pos))
+            # PR-AUC (average precision) with the at-risk class as positive.
+            pr_auc_fail = float(average_precision_score(1 - y_is_pos, 1.0 - prob_pos))
+        else:
+            logger.warning("ROC/PR-AUC undefined for %s: only one class present in y_true.", model_name)
 
     metrics: Dict[str, Any] = {
         "model_name": model_name,
@@ -150,7 +158,10 @@ def evaluate_binary_classification(
         "Precision": round(prec, 4),
         "Recall": round(rec, 4),
         "F1": round(f1, 4),
+        "Fail_Precision": round(fail_prec, 4),
+        "Fail_Recall": round(fail_rec, 4),
         "ROC_AUC": round(roc_auc, 4) if roc_auc is not None else None,
+        "PR_AUC_Fail": round(pr_auc_fail, 4) if pr_auc_fail is not None else None,
         "confusion_matrix": cm.tolist(),
         "num_test_samples": len(y_t),
     }
@@ -223,14 +234,27 @@ def evaluate_multiclass_risk(
     cm = confusion_matrix(y_t, y_p, labels=classes)
 
     # Multiclass ROC-AUC (One-vs-Rest)
+    # IMPORTANT: y_prob columns must follow the order of `classes` (ordinal: least -> most severe).
+    # Labels are mapped to their ordinal index so that sklearn does not sort the string labels
+    # alphabetically and misalign them with the probability columns (the cause of the earlier
+    # ~0.3 AUC values).
     multiclass_auc: Optional[float] = None
-    if y_prob is not None and y_prob.ndim == 2 and y_prob.shape[1] == len(classes):
-        try:
-            multiclass_auc = float(roc_auc_score(y_t, y_prob, multi_class="ovr", average="macro"))
-        except Exception:
-            pass
+    if y_prob is not None:
+        y_prob = np.asarray(y_prob, dtype=float)
+        if y_prob.ndim == 2 and y_prob.shape[1] == len(classes) and len(np.unique(y_t)) == len(classes):
+            class_index = {c: i for i, c in enumerate(classes)}
+            y_idx = np.array([class_index[v] for v in y_t])
+            multiclass_auc = float(
+                roc_auc_score(y_idx, y_prob, multi_class="ovr", average="macro", labels=list(range(len(classes))))
+            )
+        else:
+            logger.warning("Multiclass ROC-AUC skipped for %s (prob shape or class coverage mismatch).", model_name)
 
-    warning_2_recall = per_class_metrics.get("Warning 2", {}).get("Recall", 0.0)
+    # Recall of the most severe tier (last entry of the ordered class list):
+    # "High Risk" for the UCI tiers, "Warning 2" for the legacy SAL-EC tiers.
+    severe_class = classes[-1]
+    high_risk_recall = per_class_metrics[severe_class]["Recall"]
+    warning_2_recall = high_risk_recall  # legacy key kept for backward compatibility
 
     metrics: Dict[str, Any] = {
         "model_name": model_name,
@@ -240,6 +264,7 @@ def evaluate_multiclass_risk(
         "Macro_Recall": round(macro_rec, 4),
         "Macro_F1": round(macro_f1, 4),
         "Weighted_F1": round(weighted_f1, 4),
+        "High_Risk_Recall": round(high_risk_recall, 4),
         "Warning_2_Recall": round(warning_2_recall, 4),
         "Multiclass_ROC_AUC": round(multiclass_auc, 4) if multiclass_auc is not None else None,
         "per_class": per_class_metrics,
@@ -325,6 +350,8 @@ def compare_models(
                 "Recall": res.get("Recall"),
                 "F1 Score": res.get("F1"),
                 "ROC-AUC": res.get("ROC_AUC"),
+                "Fail Recall": res.get("Fail_Recall"),
+                "PR-AUC (Fail)": res.get("PR_AUC_Fail"),
             })
         else:  # multiclass_risk
             rows.append({

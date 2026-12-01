@@ -1,0 +1,97 @@
+{
+  "promoted_at": "2026-12-01T14:53:47",
+  "staging_source": "F:\\Projects\\early-waring-student-performance\\artifacts_staging\\run_2026-12-01",
+  "archive": "artifacts\\_archive_pre_phase3_2026-11-24",
+  "moves": [
+    [
+      "artifacts\\models",
+      "artifacts\\_archive_pre_phase3_2026-11-24\\models"
+    ],
+    [
+      "artifacts\\preprocessors",
+      "artifacts\\_archive_pre_phase3_2026-11-24\\preprocessors"
+    ],
+    [
+      "artifacts\\metrics",
+      "artifacts\\_archive_pre_phase3_2026-11-24\\metrics"
+    ],
+    [
+      "artifacts\\predictions",
+      "artifacts\\_archive_pre_phase3_2026-11-24\\predictions"
+    ],
+    [
+      "artifacts\\explainability",
+      "artifacts\\_archive_pre_phase3_2026-11-24\\explainability"
+    ],
+    [
+      "artifacts\\plots",
+      "artifacts\\_archive_pre_phase3_2026-11-24\\plots"
+    ],
+    [
+      "artifacts\\reports",
+      "artifacts\\_archive_pre_phase3_2026-11-24\\reports"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\explainability",
+      "artifacts\\explainability"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\metrics",
+      "artifacts\\metrics"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\models",
+      "artifacts\\models"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\predictions",
+      "artifacts\\predictions"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\preprocessors",
+      "artifacts\\preprocessors"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\run_summary_early_warning_mat.json",
+      "artifacts\\run_info\\run_summary_early_warning_mat.json"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\run_summary_early_warning_por.json",
+      "artifacts\\run_info\\run_summary_early_warning_por.json"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\run_summary_full_feature_mat+full_feature_por.json",
+      "artifacts\\run_info\\run_summary_full_feature_mat+full_feature_por.json"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\train_ew_mat.log",
+      "artifacts\\run_info\\train_ew_mat.log"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\train_ew_por.log",
+      "artifacts\\run_info\\train_ew_por.log"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\train_ff.log",
+      "artifacts\\run_info\\train_ff.log"
+    ],
+    [
+      "artifacts_staging\\run_2026-12-01\\validation_report.json",
+      "artifacts\\run_info\\validation_report.json"
+    ]
+  ],
+  "rollback": "Reverse each move (dst -> src) in reverse order.",
+  "subsequent_promotions": [
+    {
+      "promoted_at": "2026-12-01T17:15:24",
+      "phase": "4 (SHAP explanations)",
+      "moves": [
+        [
+          "artifacts_staging\\shap_2026-12-01\\explainability",
+          "artifacts\\explainability"
+        ]
+      ],
+      "rollback": "Move artifacts/explainability back to the staging path and recreate an empty artifacts/explainability."
+    }
+  ]
+}

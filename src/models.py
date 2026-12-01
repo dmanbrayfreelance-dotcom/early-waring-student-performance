@@ -35,7 +35,9 @@ from sklearn.ensemble import (
     StackingClassifier,
     StackingRegressor,
 )
+from sklearn.base import BaseEstimator, ClassifierMixin, RegressorMixin
 from sklearn.linear_model import LinearRegression, LogisticRegression, Ridge
+from sklearn.model_selection import train_test_split
 from sklearn.neural_network import MLPClassifier, MLPRegressor
 from sklearn.svm import SVC, SVR
 
@@ -54,7 +56,7 @@ logger = get_logger("SAL_EC_MODELS")
 
 
 # ==============================================================================
-# 1. OPTIONAL GRADIENT BOOSTING DEPENDENCIES
+# 1. MODEL LIBRARY DEPENDENCIES (REQUIRED; checked by require_model_backends)
 # ==============================================================================
 
 HAS_XGBOOST = False
@@ -210,12 +212,15 @@ if HAS_TORCH:
             return out
 
 
-class PyTorchTabularEstimator:
+class PyTorchTabularEstimator(ClassifierMixin, BaseEstimator):
     """
-    Scikit-learn compatible wrapper for the PyTorch SAL-EC Dual-Branch architecture,
-    with automatic CPU/GPU placement and Focal Loss integration.
-    Falls back gracefully to scikit-learn MLP if PyTorch is unavailable.
+    Scikit-learn compatible classifier wrapping a PyTorch dual-branch tabular network
+    with multi-class Focal Loss (inspired by, not a reproduction of, Qin et al.'s SAL&EC).
+    Supplementary model: not one of the abstract's seven families and not in the stack.
+    Requires PyTorch; there is no silent scikit-learn substitution.
     """
+
+    is_torch_: bool = HAS_TORCH
 
     def __init__(
         self,
@@ -236,33 +241,17 @@ class PyTorchTabularEstimator:
         self.lr = lr
         self.focal_gamma = focal_gamma
         self.random_state = random_state
-        self.model_: Any = None
-        self.classes_: np.ndarray = np.array([])
-        self.is_torch_ = HAS_TORCH
+        # Fitted attributes (model_, classes_) are created in fit() so that sklearn
+        # clone()/cross-validation treat a fresh instance as unfitted.
 
     def fit(self, X: np.ndarray, y: Union[np.ndarray, pd.Series]) -> "PyTorchTabularEstimator":
         y_arr = np.array(y)
 
-        # Scikit-Learn MLP Fallback if PyTorch is absent
+        # PyTorch is mandatory: no silent scikit-learn MLP substitution.
         if not self.is_torch_:
-            logger.info("PyTorch not installed. Using Scikit-Learn MLP fallback.")
-            if self.task == "regression":
-                self.model_ = MLPRegressor(
-                    hidden_layer_sizes=(64, 32),
-                    max_iter=400,
-                    early_stopping=True,
-                    random_state=self.random_state,
-                )
-            else:
-                self.model_ = MLPClassifier(
-                    hidden_layer_sizes=(64, 32),
-                    max_iter=400,
-                    early_stopping=True,
-                    random_state=self.random_state,
-                )
-                self.classes_ = np.unique(y_arr)
-            self.model_.fit(X, y_arr)
-            return self
+            raise ImportError("PyTorch is required for PyTorchTabularEstimator; silent MLP fallback is disabled.")
+        torch.manual_seed(self.random_state)
+        X = np.asarray(X, dtype=np.float32)
 
         # Setup feature slices for SAL and EC branches
         n_features = X.shape[1]
@@ -291,7 +280,9 @@ class PyTorchTabularEstimator:
             criterion = FocalLoss(gamma=self.focal_gamma, alpha=weights.tolist())
 
         dataset = TensorDataset(x_sal, x_ec, y_tensor)
-        loader = DataLoader(dataset, batch_size=min(self.batch_size, len(X)), shuffle=True)
+        batch = min(self.batch_size, len(X))
+        # drop_last avoids a size-1 final batch, which BatchNorm cannot train on
+        loader = DataLoader(dataset, batch_size=batch, shuffle=True, drop_last=len(X) > batch)
 
         self.model_ = SAL_EC_DualBranchNet(
             sal_dim=len(sal_idx),
@@ -346,155 +337,216 @@ class PyTorchTabularEstimator:
 
 
 # ==============================================================================
-# 3. TABNET ESTIMATOR (NATIVE OR INTERPRETABLE TABULAR FALLBACK)
+# 3. TABNET (GENUINE pytorch-tabnet, SCIKIT-LEARN COMPATIBLE)
 # ==============================================================================
 
-class TabNetEstimator:
+def require_model_backends() -> None:
     """
-    Wrapper for Google Research TabNet: Attentive Interpretable Tabular Learning.
-    Supports native TabNetClassifier / TabNetRegressor when installed,
-    with an optimized neural MLP fallback and clear diagnostic messaging
-    for environments without pre-compiled TabNet binaries.
+    Fails loudly if any abstract-mandated model library is missing.
+    Earlier versions silently substituted scikit-learn models while keeping the
+    original names (e.g. an MLP saved as "TabNet"); that behaviour is removed.
+    """
+    missing = [
+        lib for lib, ok in [
+            ("xgboost", HAS_XGBOOST),
+            ("lightgbm", HAS_LIGHTGBM),
+            ("catboost", HAS_CATBOOST),
+            ("torch", HAS_TORCH),
+            ("pytorch-tabnet", HAS_TABNET),
+        ] if not ok
+    ]
+    if missing:
+        raise ImportError(
+            f"Required model libraries are not installed: {missing}. "
+            "Install the pinned environment with `pip install -r requirements-lock.txt`. "
+            "Silent substitution with scikit-learn models is disabled."
+        )
+
+
+class _TabNetSklearnBase(BaseEstimator):
+    """
+    Thin scikit-learn wrapper around pytorch-tabnet so TabNet can be cloned and used
+    inside cross-validation and StackingClassifier / StackingRegressor.
+
+    CPU-bounded defaults for small tabular data (< 1k rows):
+      n_d = n_a = 8, n_steps = 3, max_epochs = 50, early-stopping patience = 10.
+    Early stopping uses an internal validation split carved from the data passed to
+    `fit` only, so no test-set information is used.
     """
 
     def __init__(
         self,
-        task: str = "binary",  # "binary", "multiclass", or "regression"
-        n_d: int = 16,
-        n_a: int = 16,
+        n_d: int = 8,
+        n_a: int = 8,
         n_steps: int = 3,
         gamma: float = 1.3,
-        max_epochs: int = 40,
+        lambda_sparse: float = 1e-3,
+        learning_rate: float = 2e-2,
+        max_epochs: int = 50,
+        patience: int = 10,
         batch_size: int = 64,
+        virtual_batch_size: int = 32,
+        valid_fraction: float = 0.15,
         random_state: int = RANDOM_SEED,
     ) -> None:
-        self.task = task
         self.n_d = n_d
         self.n_a = n_a
         self.n_steps = n_steps
         self.gamma = gamma
+        self.lambda_sparse = lambda_sparse
+        self.learning_rate = learning_rate
         self.max_epochs = max_epochs
+        self.patience = patience
         self.batch_size = batch_size
+        self.virtual_batch_size = virtual_batch_size
+        self.valid_fraction = valid_fraction
         self.random_state = random_state
-        self.model_: Any = None
-        self.classes_: np.ndarray = np.array([])
-        self.is_tabnet_ = HAS_TABNET
 
-    def fit(self, X: np.ndarray, y: Union[np.ndarray, pd.Series]) -> "TabNetEstimator":
-        y_arr = np.array(y)
-        if not self.is_tabnet_:
-            logger.info("pytorch-tabnet is not installed. Utilizing optimized neural MLP fallback for TabNet.")
-            if self.task == "regression":
-                self.model_ = MLPRegressor(
-                    hidden_layer_sizes=(64, 32),
-                    max_iter=400,
-                    early_stopping=True,
-                    random_state=self.random_state,
-                )
-            else:
-                self.model_ = MLPClassifier(
-                    hidden_layer_sizes=(64, 32),
-                    max_iter=400,
-                    early_stopping=True,
-                    random_state=self.random_state,
-                )
-                self.classes_ = np.unique(y_arr)
-            self.model_.fit(X, y_arr)
-            return self
+    def _tabnet_kwargs(self) -> Dict[str, Any]:
+        return dict(
+            n_d=self.n_d,
+            n_a=self.n_a,
+            n_steps=self.n_steps,
+            gamma=self.gamma,
+            lambda_sparse=self.lambda_sparse,
+            optimizer_params={"lr": self.learning_rate},
+            seed=self.random_state,
+            device_name="cpu",
+            verbose=0,
+        )
 
-        # Native pytorch-tabnet fitting
-        if self.task == "regression":
-            self.model_ = TabNetRegressor(
-                n_d=self.n_d,
-                n_a=self.n_a,
-                n_steps=self.n_steps,
-                gamma=self.gamma,
-                seed=self.random_state,
-                verbose=0,
-            )
-            y_in = y_arr.reshape(-1, 1).astype(np.float32)
-        else:
-            self.classes_ = np.unique(y_arr)
-            self.model_ = TabNetClassifier(
-                n_d=self.n_d,
-                n_a=self.n_a,
-                n_steps=self.n_steps,
-                gamma=self.gamma,
-                seed=self.random_state,
-                verbose=0,
-            )
-            y_in = y_arr.astype(int)
-
-        self.model_.fit(
-            X.astype(np.float32),
-            y_in,
+    def _fit_kwargs(self, n_train: int) -> Dict[str, Any]:
+        batch = int(min(self.batch_size, n_train))
+        return dict(
             max_epochs=self.max_epochs,
-            batch_size=min(self.batch_size, len(X)),
-            drop_last=False,
+            patience=self.patience,
+            batch_size=batch,
+            virtual_batch_size=int(min(self.virtual_batch_size, batch)),
+            drop_last=True,  # avoids size-1 BatchNorm batches on tiny folds
+        )
+
+
+class TabNetSklearnClassifier(ClassifierMixin, _TabNetSklearnBase):
+    """Genuine pytorch-tabnet TabNetClassifier with a scikit-learn interface."""
+
+    def fit(self, X: np.ndarray, y: Union[np.ndarray, pd.Series]) -> "TabNetSklearnClassifier":
+        require_model_backends()
+        X = np.asarray(X, dtype=np.float32)
+        y_arr = np.asarray(y)
+        self.classes_ = np.unique(y_arr)
+        y_enc = np.searchsorted(self.classes_, y_arr)
+        self.n_features_in_ = X.shape[1]
+
+        _, counts = np.unique(y_enc, return_counts=True)
+        stratify = y_enc if counts.min() >= 2 else None
+        X_tr, X_va, y_tr, y_va = train_test_split(
+            X, y_enc, test_size=self.valid_fraction, random_state=self.random_state, stratify=stratify
+        )
+        self.model_ = TabNetClassifier(**self._tabnet_kwargs())
+        if len(np.unique(y_va)) < len(self.classes_) or len(np.unique(y_tr)) < len(self.classes_):
+            # Tiny/imbalanced folds: the early-stopping split cannot represent every class, so
+            # log-loss is undefined. Train the same TabNet for the fixed epoch budget instead.
+            self.early_stopping_used_ = False
+            self.model_.fit(X, y_enc, **self._fit_kwargs(len(X)))
+        else:
+            self.early_stopping_used_ = True
+            self.model_.fit(
+                X_tr, y_tr,
+                eval_set=[(X_va, y_va)],
+                eval_metric=["logloss"],
+                **self._fit_kwargs(len(X_tr)),
+            )
+        return self
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        return self.model_.predict_proba(np.asarray(X, dtype=np.float32))
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return self.classes_[np.argmax(self.predict_proba(X), axis=1)]
+
+
+class TabNetSklearnRegressor(RegressorMixin, _TabNetSklearnBase):
+    """Genuine pytorch-tabnet TabNetRegressor with a scikit-learn interface (standardised target)."""
+
+    def fit(self, X: np.ndarray, y: Union[np.ndarray, pd.Series]) -> "TabNetSklearnRegressor":
+        require_model_backends()
+        X = np.asarray(X, dtype=np.float32)
+        y_arr = np.asarray(y, dtype=np.float32).ravel()
+        self.n_features_in_ = X.shape[1]
+        self.y_mean_ = float(y_arr.mean())
+        self.y_std_ = float(y_arr.std()) or 1.0
+        y_scaled = ((y_arr - self.y_mean_) / self.y_std_).reshape(-1, 1)
+
+        X_tr, X_va, y_tr, y_va = train_test_split(
+            X, y_scaled, test_size=self.valid_fraction, random_state=self.random_state
+        )
+        self.model_ = TabNetRegressor(**self._tabnet_kwargs())
+        self.model_.fit(
+            X_tr, y_tr,
+            eval_set=[(X_va, y_va)],
+            eval_metric=["rmse"],
+            **self._fit_kwargs(len(X_tr)),
         )
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
-        if not self.is_tabnet_:
-            return self.model_.predict(X)
-        preds = self.model_.predict(X.astype(np.float32))
-        if self.task == "regression":
-            return preds.squeeze()
-        return preds
+        pred = self.model_.predict(np.asarray(X, dtype=np.float32)).ravel()
+        return pred * self.y_std_ + self.y_mean_
 
-    def predict_proba(self, X: np.ndarray) -> np.ndarray:
-        if not self.is_tabnet_:
-            if hasattr(self.model_, "predict_proba"):
-                return self.model_.predict_proba(X)
-            return self.model_.predict(X)
-        return self.model_.predict_proba(X.astype(np.float32))
+
+def TabNetEstimator(task: str = "binary", random_state: int = RANDOM_SEED, **kwargs: Any) -> BaseEstimator:
+    """Backward-compatible factory: returns the genuine sklearn-compatible TabNet estimator."""
+    if task == "regression":
+        return TabNetSklearnRegressor(random_state=random_state, **kwargs)
+    return TabNetSklearnClassifier(random_state=random_state, **kwargs)
 
 
 # ==============================================================================
-# 4. MODEL FACTORY BUILDERS
+# 4. MODEL FACTORY BUILDERS (ALL SEVEN ABSTRACT FAMILIES, NO SILENT FALLBACKS)
 # ==============================================================================
+# Bounded CPU settings: 100-200 trees / boosting rounds, single-threaded base learners
+# (parallelism comes from the stacking / CV layer), no hyperparameter search.
+
+STACK_CV_FOLDS: int = 5
+
+
+def _xgb(task: str, random_state: int) -> Any:
+    common = dict(n_estimators=100, max_depth=4, learning_rate=0.08, subsample=0.9,
+                  colsample_bytree=0.9, random_state=random_state, n_jobs=1, verbosity=0)
+    return xgb.XGBRegressor(**common) if task == "regression" else xgb.XGBClassifier(**common)
+
+
+def _lgb(task: str, random_state: int, class_weight: Optional[str]) -> Any:
+    common = dict(n_estimators=100, max_depth=6, num_leaves=15, learning_rate=0.08,
+                  min_child_samples=10, random_state=random_state, n_jobs=1, verbose=-1)
+    if task == "regression":
+        return lgb.LGBMRegressor(**common)
+    return lgb.LGBMClassifier(class_weight=class_weight, **common)
+
+
+def _cb(task: str, random_state: int, class_weight: Optional[str]) -> Any:
+    common = dict(iterations=100, depth=6, learning_rate=0.08, random_seed=random_state,
+                  verbose=False, thread_count=1, allow_writing_files=False)
+    if task == "regression":
+        return cb.CatBoostRegressor(**common)
+    auto_w = "Balanced" if class_weight == "balanced" else None
+    return cb.CatBoostClassifier(auto_class_weights=auto_w, **common)
+
 
 def get_regression_models(random_state: int = RANDOM_SEED) -> Dict[str, Any]:
-    """
-    Constructs the model registry for Task A: Continuous Final Score Prediction.
-    """
+    """Task A: Continuous Final Score Prediction. Returns 7 individual families + stacking."""
+    require_model_backends()
     models: Dict[str, Any] = {
         "Linear Regression": LinearRegression(),
         "Random Forest Regressor": RandomForestRegressor(
-            n_estimators=100, max_depth=10, random_state=random_state, n_jobs=-1
+            n_estimators=200, max_depth=10, random_state=random_state, n_jobs=1
         ),
         "Support Vector Regressor": SVR(kernel="rbf", C=1.0),
-        "TabNet Regressor": TabNetEstimator(task="regression", random_state=random_state),
+        "XGBoost Regressor": _xgb("regression", random_state),
+        "LightGBM Regressor": _lgb("regression", random_state, None),
+        "CatBoost Regressor": _cb("regression", random_state, None),
+        "TabNet Regressor": TabNetSklearnRegressor(random_state=random_state),
     }
-
-    if HAS_XGBOOST:
-        models["XGBoost Regressor"] = xgb.XGBRegressor(
-            n_estimators=100, max_depth=5, learning_rate=0.08, random_state=random_state, n_jobs=-1
-        )
-    else:
-        models["XGBoost Regressor"] = GradientBoostingRegressor(
-            n_estimators=100, max_depth=4, random_state=random_state
-        )
-
-    if HAS_LIGHTGBM:
-        models["LightGBM Regressor"] = lgb.LGBMRegressor(
-            n_estimators=100, max_depth=6, random_state=random_state, verbose=-1, n_jobs=-1
-        )
-    else:
-        models["LightGBM Regressor"] = HistGradientBoostingRegressor(
-            max_iter=100, max_depth=6, learning_rate=0.08, random_state=random_state
-        )
-
-    if HAS_CATBOOST:
-        models["CatBoost Regressor"] = cb.CatBoostRegressor(
-            iterations=100, depth=6, random_seed=random_state, verbose=False
-        )
-    else:
-        models["CatBoost Regressor"] = HistGradientBoostingRegressor(
-            max_iter=100, max_depth=6, learning_rate=0.06, l2_regularization=1.0, random_state=random_state
-        )
-
-    # Base estimators for Stacking Regressor (integrating all distinct model families)
     stack_base = [
         ("lr", models["Linear Regression"]),
         ("rf", models["Random Forest Regressor"]),
@@ -502,70 +554,45 @@ def get_regression_models(random_state: int = RANDOM_SEED) -> Dict[str, Any]:
         ("xgb", models["XGBoost Regressor"]),
         ("lgb", models["LightGBM Regressor"]),
         ("cb", models["CatBoost Regressor"]),
+        ("tabnet", models["TabNet Regressor"]),
     ]
     models["Stacking Regressor"] = StackingRegressor(
         estimators=stack_base,
         final_estimator=Ridge(alpha=1.0),
-        cv=5,
+        cv=STACK_CV_FOLDS,
         n_jobs=-1,
     )
-
     return models
 
 
-def get_binary_classification_models(
-    random_state: int = RANDOM_SEED,
-    class_weight: str = "balanced",
+def _classifier_registry(
+    random_state: int,
+    class_weight: Optional[str],
+    nn_task: str,
+    sal_indices: Optional[List[int]] = None,
+    ec_indices: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
-    """
-    Constructs the model registry for Task B: Binary Academic Classification (Pass/Fail).
-    """
+    require_model_backends()
     models: Dict[str, Any] = {
         "Logistic Regression": LogisticRegression(
-            max_iter=1000, class_weight=class_weight, random_state=random_state
+            max_iter=2000, class_weight=class_weight, random_state=random_state
         ),
         "Random Forest Classifier": RandomForestClassifier(
-            n_estimators=100, max_depth=10, class_weight=class_weight, random_state=random_state, n_jobs=-1
+            n_estimators=200, max_depth=10, class_weight=class_weight, random_state=random_state, n_jobs=1
         ),
         "Support Vector Machine": SVC(
             kernel="rbf", probability=True, class_weight=class_weight, random_state=random_state
         ),
-        "TabNet Classifier": TabNetEstimator(task="binary", random_state=random_state),
+        "XGBoost Classifier": _xgb("classification", random_state),
+        "LightGBM Classifier": _lgb("classification", random_state, class_weight),
+        "CatBoost Classifier": _cb("classification", random_state, class_weight),
+        "TabNet Classifier": TabNetSklearnClassifier(random_state=random_state),
+        # Supplementary model (not one of the abstract's families; not part of the stack)
+        "PyTorch Neural Network": PyTorchTabularEstimator(
+            task=nn_task, sal_indices=sal_indices, ec_indices=ec_indices,
+            epochs=35 if nn_task == "multiclass" else 30, focal_gamma=2.0, random_state=random_state,
+        ),
     }
-
-    if HAS_XGBOOST:
-        models["XGBoost Classifier"] = xgb.XGBClassifier(
-            n_estimators=100, max_depth=5, learning_rate=0.08, random_state=random_state, n_jobs=-1
-        )
-    else:
-        models["XGBoost Classifier"] = GradientBoostingClassifier(
-            n_estimators=100, max_depth=4, random_state=random_state
-        )
-
-    if HAS_LIGHTGBM:
-        models["LightGBM Classifier"] = lgb.LGBMClassifier(
-            n_estimators=100, max_depth=6, class_weight=class_weight, random_state=random_state, verbose=-1, n_jobs=-1
-        )
-    else:
-        models["LightGBM Classifier"] = HistGradientBoostingClassifier(
-            max_iter=100, max_depth=6, class_weight=class_weight, random_state=random_state
-        )
-
-    if HAS_CATBOOST:
-        models["CatBoost Classifier"] = cb.CatBoostClassifier(
-            iterations=100, depth=6, random_seed=random_state, verbose=False
-        )
-    else:
-        models["CatBoost Classifier"] = HistGradientBoostingClassifier(
-            max_iter=100, max_depth=6, l2_regularization=1.0, class_weight=class_weight, random_state=random_state
-        )
-
-    # PyTorch Neural Network
-    models["PyTorch Neural Network"] = PyTorchTabularEstimator(
-        task="binary", epochs=30, random_state=random_state
-    )
-
-    # Stacking Classifier (integrating all distinct model families)
     stack_base = [
         ("lr", models["Logistic Regression"]),
         ("rf", models["Random Forest Classifier"]),
@@ -573,15 +600,24 @@ def get_binary_classification_models(
         ("xgb", models["XGBoost Classifier"]),
         ("lgb", models["LightGBM Classifier"]),
         ("cb", models["CatBoost Classifier"]),
+        ("tabnet", models["TabNet Classifier"]),
     ]
     models["Stacking Classifier"] = StackingClassifier(
         estimators=stack_base,
-        final_estimator=LogisticRegression(max_iter=1000, random_state=random_state),
-        cv=5,
+        final_estimator=LogisticRegression(max_iter=2000, random_state=random_state),
+        cv=STACK_CV_FOLDS,
+        stack_method="predict_proba",
         n_jobs=-1,
     )
-
     return models
+
+
+def get_binary_classification_models(
+    random_state: int = RANDOM_SEED,
+    class_weight: str = "balanced",
+) -> Dict[str, Any]:
+    """Task B: Binary Pass/Fail Classification. 7 families + supplementary NN + stacking."""
+    return _classifier_registry(random_state, class_weight, nn_task="binary")
 
 
 def get_multiclass_risk_models(
@@ -590,78 +626,9 @@ def get_multiclass_risk_models(
     sal_indices: Optional[List[int]] = None,
     ec_indices: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
-    """
-    Constructs the model registry for Task C: Three-Level Academic Risk Classification
-    (Normal, Warning 1, Warning 2 / Low Risk, Medium Risk, High Risk).
-    """
-    models: Dict[str, Any] = {
-        "Logistic Regression": LogisticRegression(
-            max_iter=1000, class_weight=class_weight, random_state=random_state
-        ),
-        "Random Forest Classifier": RandomForestClassifier(
-            n_estimators=120, max_depth=12, class_weight=class_weight, random_state=random_state, n_jobs=-1
-        ),
-        "Support Vector Machine": SVC(
-            kernel="rbf", probability=True, class_weight=class_weight, random_state=random_state
-        ),
-        "TabNet Classifier": TabNetEstimator(task="multiclass", random_state=random_state),
-    }
-
-    if HAS_XGBOOST:
-        models["XGBoost Classifier"] = xgb.XGBClassifier(
-            n_estimators=100, max_depth=5, learning_rate=0.08, random_state=random_state, n_jobs=-1
-        )
-    else:
-        models["XGBoost Classifier"] = GradientBoostingClassifier(
-            n_estimators=100, max_depth=4, random_state=random_state
-        )
-
-    if HAS_LIGHTGBM:
-        models["LightGBM Classifier"] = lgb.LGBMClassifier(
-            n_estimators=100, max_depth=6, class_weight=class_weight, random_state=random_state, verbose=-1, n_jobs=-1
-        )
-    else:
-        models["LightGBM Classifier"] = HistGradientBoostingClassifier(
-            max_iter=100, max_depth=6, class_weight=class_weight, random_state=random_state
-        )
-
-    if HAS_CATBOOST:
-        models["CatBoost Classifier"] = cb.CatBoostClassifier(
-            iterations=100, depth=6, random_seed=random_state, verbose=False
-        )
-    else:
-        models["CatBoost Classifier"] = HistGradientBoostingClassifier(
-            max_iter=100, max_depth=6, l2_regularization=1.0, class_weight=class_weight, random_state=random_state
-        )
-
-    # PyTorch SAL-EC Dual Branch Network with Focal Loss
-    models["PyTorch Neural Network"] = PyTorchTabularEstimator(
-        task="multiclass",
-        sal_indices=sal_indices,
-        ec_indices=ec_indices,
-        epochs=35,
-        focal_gamma=2.0,
-        random_state=random_state,
-    )
-
-    # Stacking Classifier (integrating all distinct model families)
-    stack_base = [
-        ("lr", models["Logistic Regression"]),
-        ("rf", models["Random Forest Classifier"]),
-        ("svm", models["Support Vector Machine"]),
-        ("xgb", models["XGBoost Classifier"]),
-        ("lgb", models["LightGBM Classifier"]),
-        ("cb", models["CatBoost Classifier"]),
-    ]
-    models["Stacking Classifier"] = StackingClassifier(
-        estimators=stack_base,
-        final_estimator=LogisticRegression(max_iter=1000, random_state=random_state),
-        cv=5,
-        n_jobs=-1,
-    )
-
-    return models
-
+    """Task C: Three-Level Risk Classification. 7 families + supplementary NN + stacking."""
+    return _classifier_registry(random_state, class_weight, nn_task="multiclass",
+                                sal_indices=sal_indices, ec_indices=ec_indices)
 
 # ==============================================================================
 # 5. TRAINING & PERSISTENCE ORCHESTRATOR
@@ -675,6 +642,7 @@ def train_and_save_model(
     y_train: Union[np.ndarray, pd.Series],
     save: bool = True,
     mode: Optional[str] = None,
+    save_dir: Optional[Path] = None,
 ) -> Any:
     """
     Fits an individual model and persists the artifact.
@@ -687,7 +655,7 @@ def train_and_save_model(
         clean_name = model_name.lower().replace(" ", "_")
         prefix = f"{mode}_" if mode else ""
         filename = f"{prefix}{task}_{clean_name}.joblib"
-        path = MODELS_DIR / filename
+        path = Path(save_dir or MODELS_DIR) / filename
         save_artifact(model, path)
 
     return model

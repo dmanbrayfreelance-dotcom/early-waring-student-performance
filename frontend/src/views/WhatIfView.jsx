@@ -201,7 +201,7 @@ export default function WhatIfView({ students, apiBase, mode, dataset }) {
           Interactive &quot;What-If&quot; Intervention Simulator
         </h1>
         <p className="text-sm text-slate-500">
-          Forecast grade gains and risk reduction from custom advising plans in real-time
+          Model-based what-if estimates of grade, pass/fail and risk for an adjusted student profile
         </p>
       </div>
 
@@ -451,7 +451,7 @@ export default function WhatIfView({ students, apiBase, mode, dataset }) {
                   className="w-full"
                 />
                 <p className="text-[10px] text-slate-400 mt-0.5">
-                  💡 Level 3 (5–10h) raises projected grade by +1.5 to +2.5 pts.
+                  💡 UCI coding: level 3 = 5–10 h/week. The model's predicted change appears after calculation.
                 </p>
               </div>
 
@@ -469,7 +469,7 @@ export default function WhatIfView({ students, apiBase, mode, dataset }) {
                   className="w-full"
                 />
                 <p className="text-[10px] text-slate-400 mt-0.5">
-                  💡 Keeping absences below 5 sessions removes high-risk triggers.
+                  💡 Absences are a model input; the predicted change appears after calculation.
                 </p>
               </div>
             </div>
@@ -489,7 +489,7 @@ export default function WhatIfView({ students, apiBase, mode, dataset }) {
                   className="w-full"
                 />
                 <p className="text-[10px] text-slate-400 mt-0.5">
-                  💡 Clearing backlogs removes cognitive deficit penalty.
+                  💡 Prior failures are among the strongest predictors (see AI Insights).
                 </p>
               </div>
 
@@ -520,7 +520,7 @@ export default function WhatIfView({ students, apiBase, mode, dataset }) {
                   </label>
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1">
-                  💡 Supervised problem workshops reinforce conceptual foundations.
+                  💡 Sets the school support (schoolsup) input for the simulation.
                 </p>
               </div>
             </div>
@@ -540,7 +540,7 @@ export default function WhatIfView({ students, apiBase, mode, dataset }) {
                   className="w-full"
                 />
                 <p className="text-[10px] text-slate-400 mt-0.5">
-                  💡 Workday sobriety preserves weekday study focus.
+                  💡 Sets the workday alcohol (Dalc, 1–5) input for the simulation.
                 </p>
               </div>
 
@@ -558,7 +558,7 @@ export default function WhatIfView({ students, apiBase, mode, dataset }) {
                   className="w-full"
                 />
                 <p className="text-[10px] text-slate-400 mt-0.5">
-                  💡 Healthy weekend sleep schedules preserve lecture retention.
+                  💡 Sets the weekend alcohol (Walc, 1–5) input for the simulation.
                 </p>
               </div>
             </div>
@@ -611,18 +611,26 @@ export default function WhatIfView({ students, apiBase, mode, dataset }) {
                 <div className="text-xs text-slate-500 font-medium">Risk Tier Shift</div>
                 <div className="text-lg font-bold text-slate-900 mt-2">
                   <span className="text-slate-600">{simResult.baseline_risk}</span> ➔{" "}
-                  <span className="text-emerald-600 font-extrabold">{simResult.simulated_risk}</span>
+                  <span className={simResult.risk_reduced ? "text-emerald-600 font-extrabold" : "text-red-600 font-extrabold"}>{simResult.simulated_risk}</span>
                 </div>
+                {simResult.baseline_pass_fail && (
+                  <div className="text-xs text-slate-600 mt-2">
+                    Pass/Fail classifier: {simResult.baseline_pass_fail} (P(Fail) ={" "}
+                    {Number(simResult.baseline_prob_fail).toFixed(3)}) ➔{" "}
+                    <b>{simResult.simulated_pass_fail}</b> (P(Fail) ={" "}
+                    {Number(simResult.simulated_prob_fail).toFixed(3)})
+                  </div>
+                )}
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 flex items-center">
                 {simResult.risk_reduced ? (
                   <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded p-3 w-full">
-                    <b>✅ Effective Intervention:</b> Proposed plan successfully demotes academic risk tier!
+                    <b>✅ Lower predicted risk:</b> the deployed models predict a better outcome for the simulated profile (a model estimate, not a guaranteed effect).
                   </div>
                 ) : (
                   <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded p-3 w-full">
-                    <b>⚠️ Marginal Improvement:</b> More intensive foundational tutoring is suggested.
+                    <b>⚠️ No predicted improvement:</b> the simulated changes do not lower the predicted risk; consider a more intensive support plan.
                   </div>
                 )}
               </div>

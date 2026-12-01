@@ -113,7 +113,7 @@ export default function Sidebar({
             </select>
           </div>
           <p className="text-[11px] text-slate-500 mt-2 px-1">
-            UCI Educational Benchmark • Qin et al. (2023)
+            UCI Student Performance data • CV-selected models • SHAP
           </p>
         </div>
       </div>

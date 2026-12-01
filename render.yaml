@@ -3,8 +3,8 @@ services:
     name: studentsignals-api
     runtime: python
     buildCommand: pip install -r backend/requirements.txt
-    startCommand: gunicorn --bind 0.0.0.0:$PORT backend.app:app
+    startCommand: gunicorn -c gunicorn.conf.py backend.app:app
     plan: free
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.9
+        value: 3.10.16

@@ -2,13 +2,14 @@
   {
     "model_name": "Logistic Regression",
     "task": "multiclass_risk",
-    "Accuracy": 0.7308,
-    "Macro_Precision": 0.681,
-    "Macro_Recall": 0.698,
-    "Macro_F1": 0.6849,
-    "Weighted_F1": 0.7237,
-    "Warning_2_Recall": 0.0,
-    "Multiclass_ROC_AUC": 0.3472,
+    "Accuracy": 0.7231,
+    "Macro_Precision": 0.6695,
+    "Macro_Recall": 0.6904,
+    "Macro_F1": 0.674,
+    "Weighted_F1": 0.7153,
+    "High_Risk_Recall": 0.7,
+    "Warning_2_Recall": 0.7,
+    "Multiclass_ROC_AUC": 0.8892,
     "per_class": {
       "Low Risk": {
         "Precision": 0.831,
@@ -16,14 +17,14 @@
         "F1": 0.8613
       },
       "Medium Risk": {
-        "Precision": 0.6286,
-        "Recall": 0.5,
-        "F1": 0.557
+        "Precision": 0.6176,
+        "Recall": 0.4773,
+        "F1": 0.5385
       },
       "High Risk": {
-        "Precision": 0.5833,
+        "Precision": 0.56,
         "Recall": 0.7,
-        "F1": 0.6364
+        "F1": 0.6222
       }
     },
     "confusion_matrix": [
@@ -34,8 +35,8 @@
       ],
       [
         12,
-        22,
-        10
+        21,
+        11
       ],
       [
         0,
@@ -43,53 +44,64 @@
         14
       ]
     ],
-    "num_test_samples": 130
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.6815,
+    "fit_seconds": 0.05,
+    "cv_seconds": 0.06,
+    "estimator_class": "sklearn.linear_model._logistic.LogisticRegression"
   },
   {
     "model_name": "Random Forest Classifier",
     "task": "multiclass_risk",
-    "Accuracy": 0.7538,
-    "Macro_Precision": 0.7364,
-    "Macro_Recall": 0.6985,
-    "Macro_F1": 0.7126,
-    "Weighted_F1": 0.7526,
-    "Warning_2_Recall": 0.0,
-    "Multiclass_ROC_AUC": 0.3242,
+    "Accuracy": 0.7462,
+    "Macro_Precision": 0.721,
+    "Macro_Recall": 0.6495,
+    "Macro_F1": 0.6645,
+    "Weighted_F1": 0.7364,
+    "High_Risk_Recall": 0.35,
+    "Warning_2_Recall": 0.35,
+    "Multiclass_ROC_AUC": 0.9116,
     "per_class": {
       "Low Risk": {
-        "Precision": 0.8507,
-        "Recall": 0.8636,
-        "F1": 0.8571
+        "Precision": 0.8551,
+        "Recall": 0.8939,
+        "F1": 0.8741
       },
       "Medium Risk": {
-        "Precision": 0.625,
-        "Recall": 0.6818,
-        "F1": 0.6522
+        "Precision": 0.6078,
+        "Recall": 0.7045,
+        "F1": 0.6526
       },
       "High Risk": {
-        "Precision": 0.7333,
-        "Recall": 0.55,
-        "F1": 0.6286
+        "Precision": 0.7,
+        "Recall": 0.35,
+        "F1": 0.4667
       }
     },
     "confusion_matrix": [
       [
-        57,
-        9,
+        59,
+        7,
         0
       ],
       [
         10,
-        30,
-        4
+        31,
+        3
       ],
       [
         0,
-        9,
-        11
+        13,
+        7
       ]
     ],
-    "num_test_samples": 130
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.7151,
+    "fit_seconds": 0.36,
+    "cv_seconds": 0.61,
+    "estimator_class": "sklearn.ensemble._forest.RandomForestClassifier"
   },
   {
     "model_name": "Support Vector Machine",
@@ -99,8 +111,9 @@
     "Macro_Recall": 0.6187,
     "Macro_F1": 0.6167,
     "Weighted_F1": 0.6783,
-    "Warning_2_Recall": 0.0,
-    "Multiclass_ROC_AUC": 0.3161,
+    "High_Risk_Recall": 0.5,
+    "Warning_2_Recall": 0.5,
+    "Multiclass_ROC_AUC": 0.8821,
     "per_class": {
       "Low Risk": {
         "Precision": 0.8462,
@@ -135,64 +148,24 @@
         10
       ]
     ],
-    "num_test_samples": 130
-  },
-  {
-    "model_name": "TabNet Classifier",
-    "task": "multiclass_risk",
-    "Accuracy": 0.7077,
-    "Macro_Precision": 0.6472,
-    "Macro_Recall": 0.6141,
-    "Macro_F1": 0.6235,
-    "Weighted_F1": 0.7002,
-    "Warning_2_Recall": 0.0,
-    "Multiclass_ROC_AUC": 0.3216,
-    "per_class": {
-      "Low Risk": {
-        "Precision": 0.8406,
-        "Recall": 0.8788,
-        "F1": 0.8593
-      },
-      "Medium Risk": {
-        "Precision": 0.5625,
-        "Recall": 0.6136,
-        "F1": 0.587
-      },
-      "High Risk": {
-        "Precision": 0.5385,
-        "Recall": 0.35,
-        "F1": 0.4242
-      }
-    },
-    "confusion_matrix": [
-      [
-        58,
-        8,
-        0
-      ],
-      [
-        11,
-        27,
-        6
-      ],
-      [
-        0,
-        13,
-        7
-      ]
-    ],
-    "num_test_samples": 130
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.6816,
+    "fit_seconds": 0.08,
+    "cv_seconds": 0.08,
+    "estimator_class": "sklearn.svm._classes.SVC"
   },
   {
     "model_name": "XGBoost Classifier",
     "task": "multiclass_risk",
-    "Accuracy": 0.7923,
-    "Macro_Precision": 0.7732,
-    "Macro_Recall": 0.747,
-    "Macro_F1": 0.7582,
-    "Weighted_F1": 0.7895,
-    "Warning_2_Recall": 0.0,
-    "Multiclass_ROC_AUC": 0.3121,
+    "Accuracy": 0.7692,
+    "Macro_Precision": 0.7346,
+    "Macro_Recall": 0.7061,
+    "Macro_F1": 0.7175,
+    "Weighted_F1": 0.7651,
+    "High_Risk_Recall": 0.55,
+    "Warning_2_Recall": 0.55,
+    "Multiclass_ROC_AUC": 0.9162,
     "per_class": {
       "Low Risk": {
         "Precision": 0.8571,
@@ -200,14 +173,14 @@
         "F1": 0.8824
       },
       "Medium Risk": {
-        "Precision": 0.6977,
-        "Recall": 0.6818,
-        "F1": 0.6897
+        "Precision": 0.6591,
+        "Recall": 0.6591,
+        "F1": 0.6591
       },
       "High Risk": {
-        "Precision": 0.7647,
-        "Recall": 0.65,
-        "F1": 0.7027
+        "Precision": 0.6875,
+        "Recall": 0.55,
+        "F1": 0.6111
       }
     },
     "confusion_matrix": [
@@ -218,8 +191,60 @@
       ],
       [
         10,
-        30,
-        4
+        29,
+        5
+      ],
+      [
+        0,
+        9,
+        11
+      ]
+    ],
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.7175,
+    "fit_seconds": 0.16,
+    "cv_seconds": 0.15,
+    "estimator_class": "xgboost.sklearn.XGBClassifier"
+  },
+  {
+    "model_name": "LightGBM Classifier",
+    "task": "multiclass_risk",
+    "Accuracy": 0.7615,
+    "Macro_Precision": 0.7232,
+    "Macro_Recall": 0.7217,
+    "Macro_F1": 0.7223,
+    "Weighted_F1": 0.7599,
+    "High_Risk_Recall": 0.65,
+    "Warning_2_Recall": 0.65,
+    "Multiclass_ROC_AUC": 0.9095,
+    "per_class": {
+      "Low Risk": {
+        "Precision": 0.8529,
+        "Recall": 0.8788,
+        "F1": 0.8657
+      },
+      "Medium Risk": {
+        "Precision": 0.6667,
+        "Recall": 0.6364,
+        "F1": 0.6512
+      },
+      "High Risk": {
+        "Precision": 0.65,
+        "Recall": 0.65,
+        "F1": 0.65
+      }
+    },
+    "confusion_matrix": [
+      [
+        58,
+        7,
+        1
+      ],
+      [
+        10,
+        28,
+        6
       ],
       [
         0,
@@ -227,18 +252,180 @@
         13
       ]
     ],
-    "num_test_samples": 130
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.7132,
+    "fit_seconds": 0.15,
+    "cv_seconds": 0.15,
+    "estimator_class": "lightgbm.sklearn.LGBMClassifier"
+  },
+  {
+    "model_name": "CatBoost Classifier",
+    "task": "multiclass_risk",
+    "Accuracy": 0.7846,
+    "Macro_Precision": 0.7568,
+    "Macro_Recall": 0.7626,
+    "Macro_F1": 0.7594,
+    "Weighted_F1": 0.7836,
+    "High_Risk_Recall": 0.75,
+    "Warning_2_Recall": 0.75,
+    "Multiclass_ROC_AUC": 0.922,
+    "per_class": {
+      "Low Risk": {
+        "Precision": 0.8657,
+        "Recall": 0.8788,
+        "F1": 0.8722
+      },
+      "Medium Risk": {
+        "Precision": 0.6905,
+        "Recall": 0.6591,
+        "F1": 0.6744
+      },
+      "High Risk": {
+        "Precision": 0.7143,
+        "Recall": 0.75,
+        "F1": 0.7317
+      }
+    },
+    "confusion_matrix": [
+      [
+        58,
+        8,
+        0
+      ],
+      [
+        9,
+        29,
+        6
+      ],
+      [
+        0,
+        5,
+        15
+      ]
+    ],
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.7324,
+    "fit_seconds": 0.77,
+    "cv_seconds": 1.19,
+    "estimator_class": "catboost.core.CatBoostClassifier"
+  },
+  {
+    "model_name": "TabNet Classifier",
+    "task": "multiclass_risk",
+    "Accuracy": 0.7462,
+    "Macro_Precision": 0.7262,
+    "Macro_Recall": 0.6823,
+    "Macro_F1": 0.6894,
+    "Weighted_F1": 0.7278,
+    "High_Risk_Recall": 0.6,
+    "Warning_2_Recall": 0.6,
+    "Multiclass_ROC_AUC": 0.8632,
+    "per_class": {
+      "Low Risk": {
+        "Precision": 0.7619,
+        "Recall": 0.9697,
+        "F1": 0.8533
+      },
+      "Medium Risk": {
+        "Precision": 0.75,
+        "Recall": 0.4773,
+        "F1": 0.5833
+      },
+      "High Risk": {
+        "Precision": 0.6667,
+        "Recall": 0.6,
+        "F1": 0.6316
+      }
+    },
+    "confusion_matrix": [
+      [
+        64,
+        2,
+        0
+      ],
+      [
+        17,
+        21,
+        6
+      ],
+      [
+        3,
+        5,
+        12
+      ]
+    ],
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.6497,
+    "fit_seconds": 3.51,
+    "cv_seconds": 5.82,
+    "estimator_class": "src.models.TabNetSklearnClassifier"
   },
   {
     "model_name": "PyTorch Neural Network",
     "task": "multiclass_risk",
     "Accuracy": 0.7077,
-    "Macro_Precision": 0.6472,
-    "Macro_Recall": 0.6141,
-    "Macro_F1": 0.6235,
-    "Weighted_F1": 0.7002,
-    "Warning_2_Recall": 0.0,
-    "Multiclass_ROC_AUC": 0.3216,
+    "Macro_Precision": 0.6558,
+    "Macro_Recall": 0.6596,
+    "Macro_F1": 0.6562,
+    "Weighted_F1": 0.7015,
+    "High_Risk_Recall": 0.6,
+    "Warning_2_Recall": 0.6,
+    "Multiclass_ROC_AUC": 0.8754,
+    "per_class": {
+      "Low Risk": {
+        "Precision": 0.8169,
+        "Recall": 0.8788,
+        "F1": 0.8467
+      },
+      "Medium Risk": {
+        "Precision": 0.5789,
+        "Recall": 0.5,
+        "F1": 0.5366
+      },
+      "High Risk": {
+        "Precision": 0.5714,
+        "Recall": 0.6,
+        "F1": 0.5854
+      }
+    },
+    "confusion_matrix": [
+      [
+        58,
+        8,
+        0
+      ],
+      [
+        13,
+        22,
+        9
+      ],
+      [
+        0,
+        8,
+        12
+      ]
+    ],
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.634,
+    "fit_seconds": 2.16,
+    "cv_seconds": 2.64,
+    "estimator_class": "src.models.PyTorchTabularEstimator"
+  },
+  {
+    "model_name": "Stacking Classifier",
+    "task": "multiclass_risk",
+    "Accuracy": 0.7846,
+    "Macro_Precision": 0.782,
+    "Macro_Recall": 0.7535,
+    "Macro_F1": 0.7659,
+    "Weighted_F1": 0.7834,
+    "High_Risk_Recall": 0.7,
+    "Warning_2_Recall": 0.7,
+    "Multiclass_ROC_AUC": 0.9254,
     "per_class": {
       "Low Risk": {
         "Precision": 0.8406,
@@ -246,14 +433,14 @@
         "F1": 0.8593
       },
       "Medium Risk": {
-        "Precision": 0.5625,
-        "Recall": 0.6136,
-        "F1": 0.587
+        "Precision": 0.6818,
+        "Recall": 0.6818,
+        "F1": 0.6818
       },
       "High Risk": {
-        "Precision": 0.5385,
-        "Recall": 0.35,
-        "F1": 0.4242
+        "Precision": 0.8235,
+        "Recall": 0.7,
+        "F1": 0.7568
       }
     },
     "confusion_matrix": [
@@ -264,61 +451,20 @@
       ],
       [
         11,
-        27,
-        6
+        30,
+        3
       ],
       [
         0,
-        13,
-        7
+        6,
+        14
       ]
     ],
-    "num_test_samples": 130
-  },
-  {
-    "model_name": "Stacking Classifier",
-    "task": "multiclass_risk",
-    "Accuracy": 0.7462,
-    "Macro_Precision": 0.7208,
-    "Macro_Recall": 0.6975,
-    "Macro_F1": 0.7074,
-    "Weighted_F1": 0.7429,
-    "Warning_2_Recall": 0.0,
-    "Multiclass_ROC_AUC": 0.3082,
-    "per_class": {
-      "Low Risk": {
-        "Precision": 0.8286,
-        "Recall": 0.8788,
-        "F1": 0.8529
-      },
-      "Medium Risk": {
-        "Precision": 0.6279,
-        "Recall": 0.6136,
-        "F1": 0.6207
-      },
-      "High Risk": {
-        "Precision": 0.7059,
-        "Recall": 0.6,
-        "F1": 0.6486
-      }
-    },
-    "confusion_matrix": [
-      [
-        58,
-        8,
-        0
-      ],
-      [
-        12,
-        27,
-        5
-      ],
-      [
-        0,
-        8,
-        12
-      ]
-    ],
-    "num_test_samples": 130
+    "num_test_samples": 130,
+    "cv_metric": "f1_macro",
+    "cv_score": 0.7166,
+    "fit_seconds": 27.84,
+    "cv_seconds": 110.09,
+    "estimator_class": "sklearn.ensemble._stacking.StackingClassifier"
   }
 ]

@@ -3,7 +3,9 @@
 **Project Title:** Explainable Student Academic Performance Prediction and At-Risk Early-Warning Dashboard Using Ensemble Machine Learning  
 **Audit Date:** November 29, 2026  
 **Auditor:** QA Automation Lead & Senior MLOps Engineer  
-**Execution Environment:** Windows 10/11, Python 3.14.6, Pytest 9.2.0  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **ℹ️ Historical Snapshot:** This November 29, 2026 test log records the earlier 49-test suite on Python 3.14.6. Following Phases 1–6 remediation, the current verified environment is Python 3.10 (`requirements-lock.txt`) with **117 passing tests** (`pytest -q`), plus `scripts/validate_artifacts.py` and `scripts/validate_shap.py`. See **`../PROJECT_AUDIT_REPORT.md` (Parts B–F)**.
 
 ---
 

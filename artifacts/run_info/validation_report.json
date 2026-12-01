@@ -1,0 +1,27 @@
+{
+  "root": "artifacts_staging\\run_2026-12-01",
+  "configurations": {
+    "early_warning_mat": {
+      "artifacts_reloaded": 28,
+      "n_features": 65,
+      "errors": []
+    },
+    "early_warning_por": {
+      "artifacts_reloaded": 28,
+      "n_features": 65,
+      "errors": []
+    },
+    "full_feature_mat": {
+      "artifacts_reloaded": 28,
+      "n_features": 66,
+      "errors": []
+    },
+    "full_feature_por": {
+      "artifacts_reloaded": 28,
+      "n_features": 66,
+      "errors": []
+    }
+  },
+  "errors": [],
+  "passed": true
+}

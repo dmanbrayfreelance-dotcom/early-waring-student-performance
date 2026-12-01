@@ -5,6 +5,9 @@
 **Approved Project Abstract:** *Explainable Student Academic Performance Prediction and At-Risk Early-Warning Dashboard Using Ensemble Machine Learning* (4 Pages, Approved Final-Year Proposal).  
 **Audit Completion Date:** November 29, 2026  
 **Auditor:** Senior Software Architect, IEEE Research Reviewer & Lead QA Auditor  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **⚠️ Superseded Historical Record (2026-12-01):** This November 29, 2026 summary predates the independent artifact-level audit and Phases 1–6 remediation. Its claims of pre-remediation 100% coverage, active native 7 families, active SHAP, `49 passed` tests, and `"+10.15% High-Risk recall"` superiority over Qin et al. (2023) are **superseded and retracted**. Following Phases 1–6 remediation, verified compliance is **23/23 (100.0%)** with **117 passing tests**, genuine 7-family models, genuine SHAP, and browser-verified dashboards. See **`../PROJECT_AUDIT_REPORT.md`** as the authoritative final audit trail.
 
 ---
 

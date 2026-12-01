@@ -1,0 +1,501 @@
+2026-12-01 14:26:57,478 [INFO] TRAIN_PIPELINE: ================================================================================
+2026-12-01 14:26:57,478 [INFO] TRAIN_PIPELINE: ================================================================================
+2026-12-01 14:26:57,478 [INFO] TRAIN_PIPELINE: EXPERIMENT early_warning_por | SMOTE=False FastDev=False CV-select=True -> artifacts_staging\run_2026-12-01
+2026-12-01 14:26:57,478 [INFO] TRAIN_PIPELINE: EXPERIMENT early_warning_por | SMOTE=False FastDev=False CV-select=True -> artifacts_staging\run_2026-12-01
+2026-12-01 14:26:57,486 [INFO] DATA_PREP: Loaded UCI por dataset: 649 records, 35 columns.
+2026-12-01 14:26:57,486 [INFO] DATA_PREP: Loaded UCI por dataset: 649 records, 35 columns.
+2026-12-01 14:26:57,529 [INFO] DATA_PREP: Built feature view [mode=early_warning]: 39 features (22 numeric, 17 categorical).
+2026-12-01 14:26:57,529 [INFO] DATA_PREP: Built feature view [mode=early_warning]: 39 features (22 numeric, 17 categorical).
+2026-12-01 14:26:57,566 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\preprocessors\early_warning_por_preprocessor.joblib
+2026-12-01 14:26:57,566 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\preprocessors\early_warning_por_preprocessor.joblib
+2026-12-01 14:26:57,567 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\preprocessors\early_warning_por_feature_names.joblib
+2026-12-01 14:26:57,567 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\preprocessors\early_warning_por_feature_names.joblib
+2026-12-01 14:27:05,191 [INFO] SAL_EC_MODELS: Training Linear Regression for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:05,191 [INFO] SAL_EC_MODELS: Training Linear Regression for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:05,205 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_linear_regression.joblib
+2026-12-01 14:27:05,205 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_linear_regression.joblib
+2026-12-01 14:27:05,208 [INFO] SAL_EC_EVALUATE: Regression eval [Linear Regression]: MAE=1.41, RMSE=2.13, R2=0.659
+2026-12-01 14:27:05,208 [INFO] SAL_EC_EVALUATE: Regression eval [Linear Regression]: MAE=1.41, RMSE=2.13, R2=0.659
+2026-12-01 14:27:05,208 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] Linear Regression: fit 0.0s, cv 7.6s, cv_score=-1.8064
+2026-12-01 14:27:05,208 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] Linear Regression: fit 0.0s, cv 7.6s, cv_score=-1.8064
+2026-12-01 14:27:15,221 [INFO] SAL_EC_MODELS: Training Random Forest Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:15,221 [INFO] SAL_EC_MODELS: Training Random Forest Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:16,400 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_random_forest_regressor.joblib
+2026-12-01 14:27:16,400 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_random_forest_regressor.joblib
+2026-12-01 14:27:16,423 [INFO] SAL_EC_EVALUATE: Regression eval [Random Forest Regressor]: MAE=1.36, RMSE=2.07, R2=0.680
+2026-12-01 14:27:16,423 [INFO] SAL_EC_EVALUATE: Regression eval [Random Forest Regressor]: MAE=1.36, RMSE=2.07, R2=0.680
+2026-12-01 14:27:16,423 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] Random Forest Regressor: fit 1.2s, cv 10.0s, cv_score=-1.7157
+2026-12-01 14:27:16,423 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] Random Forest Regressor: fit 1.2s, cv 10.0s, cv_score=-1.7157
+2026-12-01 14:27:16,469 [INFO] SAL_EC_MODELS: Training Support Vector Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:16,469 [INFO] SAL_EC_MODELS: Training Support Vector Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:16,499 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_support_vector_regressor.joblib
+2026-12-01 14:27:16,499 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_support_vector_regressor.joblib
+2026-12-01 14:27:16,509 [INFO] SAL_EC_EVALUATE: Regression eval [Support Vector Regressor]: MAE=1.50, RMSE=2.43, R2=0.560
+2026-12-01 14:27:16,509 [INFO] SAL_EC_EVALUATE: Regression eval [Support Vector Regressor]: MAE=1.50, RMSE=2.43, R2=0.560
+2026-12-01 14:27:16,509 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] Support Vector Regressor: fit 0.0s, cv 0.0s, cv_score=-1.89
+2026-12-01 14:27:16,509 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] Support Vector Regressor: fit 0.0s, cv 0.0s, cv_score=-1.89
+2026-12-01 14:27:16,720 [INFO] SAL_EC_MODELS: Training XGBoost Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:16,720 [INFO] SAL_EC_MODELS: Training XGBoost Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:16,782 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_xgboost_regressor.joblib
+2026-12-01 14:27:16,782 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_xgboost_regressor.joblib
+2026-12-01 14:27:16,786 [INFO] SAL_EC_EVALUATE: Regression eval [XGBoost Regressor]: MAE=1.40, RMSE=2.10, R2=0.670
+2026-12-01 14:27:16,786 [INFO] SAL_EC_EVALUATE: Regression eval [XGBoost Regressor]: MAE=1.40, RMSE=2.10, R2=0.670
+2026-12-01 14:27:16,786 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] XGBoost Regressor: fit 0.1s, cv 0.2s, cv_score=-1.6186
+2026-12-01 14:27:16,786 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] XGBoost Regressor: fit 0.1s, cv 0.2s, cv_score=-1.6186
+2026-12-01 14:27:17,002 [INFO] SAL_EC_MODELS: Training LightGBM Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:17,002 [INFO] SAL_EC_MODELS: Training LightGBM Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:17,056 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_lightgbm_regressor.joblib
+2026-12-01 14:27:17,056 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_lightgbm_regressor.joblib
+2026-12-01 14:27:17,060 [INFO] SAL_EC_EVALUATE: Regression eval [LightGBM Regressor]: MAE=1.39, RMSE=2.07, R2=0.678
+2026-12-01 14:27:17,060 [INFO] SAL_EC_EVALUATE: Regression eval [LightGBM Regressor]: MAE=1.39, RMSE=2.07, R2=0.678
+2026-12-01 14:27:17,060 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] LightGBM Regressor: fit 0.1s, cv 0.2s, cv_score=-1.7031
+2026-12-01 14:27:17,060 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] LightGBM Regressor: fit 0.1s, cv 0.2s, cv_score=-1.7031
+2026-12-01 14:27:17,826 [INFO] SAL_EC_MODELS: Training CatBoost Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:17,826 [INFO] SAL_EC_MODELS: Training CatBoost Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:18,348 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_catboost_regressor.joblib
+2026-12-01 14:27:18,348 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_catboost_regressor.joblib
+2026-12-01 14:27:18,354 [INFO] SAL_EC_EVALUATE: Regression eval [CatBoost Regressor]: MAE=1.40, RMSE=2.17, R2=0.647
+2026-12-01 14:27:18,354 [INFO] SAL_EC_EVALUATE: Regression eval [CatBoost Regressor]: MAE=1.40, RMSE=2.17, R2=0.647
+2026-12-01 14:27:18,354 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] CatBoost Regressor: fit 0.5s, cv 0.8s, cv_score=-1.6616
+2026-12-01 14:27:18,354 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] CatBoost Regressor: fit 0.5s, cv 0.8s, cv_score=-1.6616
+2026-12-01 14:27:30,731 [INFO] SAL_EC_MODELS: Training TabNet Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:30,731 [INFO] SAL_EC_MODELS: Training TabNet Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:27:38,330 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_tabnet_regressor.joblib
+2026-12-01 14:27:38,330 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_tabnet_regressor.joblib
+2026-12-01 14:27:38,357 [INFO] SAL_EC_EVALUATE: Regression eval [TabNet Regressor]: MAE=1.44, RMSE=2.22, R2=0.630
+2026-12-01 14:27:38,357 [INFO] SAL_EC_EVALUATE: Regression eval [TabNet Regressor]: MAE=1.44, RMSE=2.22, R2=0.630
+2026-12-01 14:27:38,357 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] TabNet Regressor: fit 7.6s, cv 12.4s, cv_score=-2.0662
+2026-12-01 14:27:38,357 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] TabNet Regressor: fit 7.6s, cv 12.4s, cv_score=-2.0662
+2026-12-01 14:30:12,348 [INFO] SAL_EC_MODELS: Training Stacking Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:30:12,348 [INFO] SAL_EC_MODELS: Training Stacking Regressor for task 'early_warning_por_regression' [mode=standard] on 519 samples...
+2026-12-01 14:30:39,428 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_stacking_regressor.joblib
+2026-12-01 14:30:39,428 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_regression_stacking_regressor.joblib
+2026-12-01 14:30:39,463 [INFO] SAL_EC_EVALUATE: Regression eval [Stacking Regressor]: MAE=1.41, RMSE=2.12, R2=0.664
+2026-12-01 14:30:39,463 [INFO] SAL_EC_EVALUATE: Regression eval [Stacking Regressor]: MAE=1.41, RMSE=2.12, R2=0.664
+2026-12-01 14:30:39,464 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] Stacking Regressor: fit 27.1s, cv 154.0s, cv_score=-1.6121
+2026-12-01 14:30:39,464 [INFO] TRAIN_PIPELINE: [early_warning_por/regression] Stacking Regressor: fit 27.1s, cv 154.0s, cv_score=-1.6121
+2026-12-01 14:30:39,473 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\metrics\early_warning_por_regression_metrics.json
+2026-12-01 14:30:39,473 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\metrics\early_warning_por_regression_metrics.json
+2026-12-01 14:30:39,499 [INFO] SAL_EC_MODELS: Training Logistic Regression for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:39,499 [INFO] SAL_EC_MODELS: Training Logistic Regression for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:39,522 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_logistic_regression.joblib
+2026-12-01 14:30:39,522 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_logistic_regression.joblib
+2026-12-01 14:30:39,550 [INFO] SAL_EC_EVALUATE: Binary eval [Logistic Regression]: Acc=0.846, Prec=0.979, Rec=0.836, F1=0.902
+2026-12-01 14:30:39,550 [INFO] SAL_EC_EVALUATE: Binary eval [Logistic Regression]: Acc=0.846, Prec=0.979, Rec=0.836, F1=0.902
+2026-12-01 14:30:39,551 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] Logistic Regression: fit 0.0s, cv 0.0s, cv_score=0.9193
+2026-12-01 14:30:39,551 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] Logistic Regression: fit 0.0s, cv 0.0s, cv_score=0.9193
+2026-12-01 14:30:40,144 [INFO] SAL_EC_MODELS: Training Random Forest Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:40,144 [INFO] SAL_EC_MODELS: Training Random Forest Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:40,471 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_random_forest_classifier.joblib
+2026-12-01 14:30:40,471 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_random_forest_classifier.joblib
+2026-12-01 14:30:40,503 [INFO] SAL_EC_EVALUATE: Binary eval [Random Forest Classifier]: Acc=0.877, Prec=0.885, Rec=0.982, F1=0.931
+2026-12-01 14:30:40,503 [INFO] SAL_EC_EVALUATE: Binary eval [Random Forest Classifier]: Acc=0.877, Prec=0.885, Rec=0.982, F1=0.931
+2026-12-01 14:30:40,503 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] Random Forest Classifier: fit 0.3s, cv 0.6s, cv_score=0.9356
+2026-12-01 14:30:40,503 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] Random Forest Classifier: fit 0.3s, cv 0.6s, cv_score=0.9356
+2026-12-01 14:30:40,567 [INFO] SAL_EC_MODELS: Training Support Vector Machine for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:40,567 [INFO] SAL_EC_MODELS: Training Support Vector Machine for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:40,617 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_support_vector_machine.joblib
+2026-12-01 14:30:40,617 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_support_vector_machine.joblib
+2026-12-01 14:30:40,645 [INFO] SAL_EC_EVALUATE: Binary eval [Support Vector Machine]: Acc=0.869, Prec=0.951, Rec=0.891, F1=0.920
+2026-12-01 14:30:40,645 [INFO] SAL_EC_EVALUATE: Binary eval [Support Vector Machine]: Acc=0.869, Prec=0.951, Rec=0.891, F1=0.920
+2026-12-01 14:30:40,645 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] Support Vector Machine: fit 0.1s, cv 0.1s, cv_score=0.923
+2026-12-01 14:30:40,645 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] Support Vector Machine: fit 0.1s, cv 0.1s, cv_score=0.923
+2026-12-01 14:30:40,710 [INFO] SAL_EC_MODELS: Training XGBoost Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:40,710 [INFO] SAL_EC_MODELS: Training XGBoost Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:40,751 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_xgboost_classifier.joblib
+2026-12-01 14:30:40,751 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_xgboost_classifier.joblib
+2026-12-01 14:30:40,768 [INFO] SAL_EC_EVALUATE: Binary eval [XGBoost Classifier]: Acc=0.908, Prec=0.930, Rec=0.964, F1=0.946
+2026-12-01 14:30:40,768 [INFO] SAL_EC_EVALUATE: Binary eval [XGBoost Classifier]: Acc=0.908, Prec=0.930, Rec=0.964, F1=0.946
+2026-12-01 14:30:40,769 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] XGBoost Classifier: fit 0.0s, cv 0.1s, cv_score=0.9396
+2026-12-01 14:30:40,769 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] XGBoost Classifier: fit 0.0s, cv 0.1s, cv_score=0.9396
+2026-12-01 14:30:40,866 [INFO] SAL_EC_MODELS: Training LightGBM Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:40,866 [INFO] SAL_EC_MODELS: Training LightGBM Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:40,914 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_lightgbm_classifier.joblib
+2026-12-01 14:30:40,914 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_lightgbm_classifier.joblib
+2026-12-01 14:30:40,928 [INFO] SAL_EC_EVALUATE: Binary eval [LightGBM Classifier]: Acc=0.885, Prec=0.944, Rec=0.918, F1=0.931
+2026-12-01 14:30:40,928 [INFO] SAL_EC_EVALUATE: Binary eval [LightGBM Classifier]: Acc=0.885, Prec=0.944, Rec=0.918, F1=0.931
+2026-12-01 14:30:40,929 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] LightGBM Classifier: fit 0.0s, cv 0.1s, cv_score=0.933
+2026-12-01 14:30:40,929 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] LightGBM Classifier: fit 0.0s, cv 0.1s, cv_score=0.933
+2026-12-01 14:30:41,555 [INFO] SAL_EC_MODELS: Training CatBoost Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:41,555 [INFO] SAL_EC_MODELS: Training CatBoost Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:41,877 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_catboost_classifier.joblib
+2026-12-01 14:30:41,877 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_catboost_classifier.joblib
+2026-12-01 14:30:41,890 [INFO] SAL_EC_EVALUATE: Binary eval [CatBoost Classifier]: Acc=0.923, Prec=0.963, Rec=0.945, F1=0.954
+2026-12-01 14:30:41,890 [INFO] SAL_EC_EVALUATE: Binary eval [CatBoost Classifier]: Acc=0.923, Prec=0.963, Rec=0.945, F1=0.954
+2026-12-01 14:30:41,890 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] CatBoost Classifier: fit 0.3s, cv 0.6s, cv_score=0.9439
+2026-12-01 14:30:41,890 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] CatBoost Classifier: fit 0.3s, cv 0.6s, cv_score=0.9439
+2026-12-01 14:30:49,970 [INFO] SAL_EC_MODELS: Training TabNet Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:49,970 [INFO] SAL_EC_MODELS: Training TabNet Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:30:57,158 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_tabnet_classifier.joblib
+2026-12-01 14:30:57,158 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_tabnet_classifier.joblib
+2026-12-01 14:30:57,217 [INFO] SAL_EC_EVALUATE: Binary eval [TabNet Classifier]: Acc=0.885, Prec=0.928, Rec=0.936, F1=0.932
+2026-12-01 14:30:57,217 [INFO] SAL_EC_EVALUATE: Binary eval [TabNet Classifier]: Acc=0.885, Prec=0.928, Rec=0.936, F1=0.932
+2026-12-01 14:30:57,217 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] TabNet Classifier: fit 7.2s, cv 8.1s, cv_score=0.8768
+2026-12-01 14:30:57,217 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] TabNet Classifier: fit 7.2s, cv 8.1s, cv_score=0.8768
+2026-12-01 14:31:00,215 [INFO] SAL_EC_MODELS: Training PyTorch Neural Network for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:31:00,215 [INFO] SAL_EC_MODELS: Training PyTorch Neural Network for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:31:02,687 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_pytorch_neural_network.joblib
+2026-12-01 14:31:02,687 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_pytorch_neural_network.joblib
+2026-12-01 14:31:02,702 [INFO] SAL_EC_EVALUATE: Binary eval [PyTorch Neural Network]: Acc=0.831, Prec=0.958, Rec=0.836, F1=0.893
+2026-12-01 14:31:02,702 [INFO] SAL_EC_EVALUATE: Binary eval [PyTorch Neural Network]: Acc=0.831, Prec=0.958, Rec=0.836, F1=0.893
+2026-12-01 14:31:02,703 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] PyTorch Neural Network: fit 2.5s, cv 3.0s, cv_score=0.9104
+2026-12-01 14:31:02,703 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] PyTorch Neural Network: fit 2.5s, cv 3.0s, cv_score=0.9104
+2026-12-01 14:32:54,000 [INFO] SAL_EC_MODELS: Training Stacking Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:32:54,000 [INFO] SAL_EC_MODELS: Training Stacking Classifier for task 'early_warning_por_binary' [mode=standard] on 519 samples...
+2026-12-01 14:33:20,954 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_stacking_classifier.joblib
+2026-12-01 14:33:20,954 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_binary_stacking_classifier.joblib
+2026-12-01 14:33:21,032 [INFO] SAL_EC_EVALUATE: Binary eval [Stacking Classifier]: Acc=0.908, Prec=0.930, Rec=0.964, F1=0.946
+2026-12-01 14:33:21,032 [INFO] SAL_EC_EVALUATE: Binary eval [Stacking Classifier]: Acc=0.908, Prec=0.930, Rec=0.964, F1=0.946
+2026-12-01 14:33:21,032 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] Stacking Classifier: fit 27.0s, cv 111.3s, cv_score=0.9405
+2026-12-01 14:33:21,032 [INFO] TRAIN_PIPELINE: [early_warning_por/binary] Stacking Classifier: fit 27.0s, cv 111.3s, cv_score=0.9405
+2026-12-01 14:33:21,038 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\metrics\early_warning_por_binary_metrics.json
+2026-12-01 14:33:21,038 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\metrics\early_warning_por_binary_metrics.json
+2026-12-01 14:33:21,098 [INFO] SAL_EC_MODELS: Training Logistic Regression for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:21,098 [INFO] SAL_EC_MODELS: Training Logistic Regression for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:21,144 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_logistic_regression.joblib
+2026-12-01 14:33:21,144 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_logistic_regression.joblib
+2026-12-01 14:33:21,172 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [Logistic Regression]: Acc=0.723, Macro-F1=0.674, W2-Recall=0.700
+2026-12-01 14:33:21,172 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [Logistic Regression]: Acc=0.723, Macro-F1=0.674, W2-Recall=0.700
+2026-12-01 14:33:21,172 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] Logistic Regression: fit 0.0s, cv 0.1s, cv_score=0.6815
+2026-12-01 14:33:21,172 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] Logistic Regression: fit 0.0s, cv 0.1s, cv_score=0.6815
+2026-12-01 14:33:21,785 [INFO] SAL_EC_MODELS: Training Random Forest Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:21,785 [INFO] SAL_EC_MODELS: Training Random Forest Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:22,146 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_random_forest_classifier.joblib
+2026-12-01 14:33:22,146 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_random_forest_classifier.joblib
+2026-12-01 14:33:22,174 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [Random Forest Classifier]: Acc=0.746, Macro-F1=0.664, W2-Recall=0.350
+2026-12-01 14:33:22,174 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [Random Forest Classifier]: Acc=0.746, Macro-F1=0.664, W2-Recall=0.350
+2026-12-01 14:33:22,174 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] Random Forest Classifier: fit 0.4s, cv 0.6s, cv_score=0.7151
+2026-12-01 14:33:22,174 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] Random Forest Classifier: fit 0.4s, cv 0.6s, cv_score=0.7151
+2026-12-01 14:33:22,254 [INFO] SAL_EC_MODELS: Training Support Vector Machine for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:22,254 [INFO] SAL_EC_MODELS: Training Support Vector Machine for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:22,331 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_support_vector_machine.joblib
+2026-12-01 14:33:22,331 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_support_vector_machine.joblib
+2026-12-01 14:33:22,352 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [Support Vector Machine]: Acc=0.677, Macro-F1=0.617, W2-Recall=0.500
+2026-12-01 14:33:22,352 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [Support Vector Machine]: Acc=0.677, Macro-F1=0.617, W2-Recall=0.500
+2026-12-01 14:33:22,352 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] Support Vector Machine: fit 0.1s, cv 0.1s, cv_score=0.6816
+2026-12-01 14:33:22,352 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] Support Vector Machine: fit 0.1s, cv 0.1s, cv_score=0.6816
+2026-12-01 14:33:22,504 [INFO] SAL_EC_MODELS: Training XGBoost Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:22,504 [INFO] SAL_EC_MODELS: Training XGBoost Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:22,667 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_xgboost_classifier.joblib
+2026-12-01 14:33:22,667 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_xgboost_classifier.joblib
+2026-12-01 14:33:22,682 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [XGBoost Classifier]: Acc=0.769, Macro-F1=0.718, W2-Recall=0.550
+2026-12-01 14:33:22,682 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [XGBoost Classifier]: Acc=0.769, Macro-F1=0.718, W2-Recall=0.550
+2026-12-01 14:33:22,683 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] XGBoost Classifier: fit 0.2s, cv 0.2s, cv_score=0.7175
+2026-12-01 14:33:22,683 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] XGBoost Classifier: fit 0.2s, cv 0.2s, cv_score=0.7175
+2026-12-01 14:33:22,830 [INFO] SAL_EC_MODELS: Training LightGBM Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:22,830 [INFO] SAL_EC_MODELS: Training LightGBM Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:22,985 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_lightgbm_classifier.joblib
+2026-12-01 14:33:22,985 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_lightgbm_classifier.joblib
+2026-12-01 14:33:23,004 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [LightGBM Classifier]: Acc=0.762, Macro-F1=0.722, W2-Recall=0.650
+2026-12-01 14:33:23,004 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [LightGBM Classifier]: Acc=0.762, Macro-F1=0.722, W2-Recall=0.650
+2026-12-01 14:33:23,005 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] LightGBM Classifier: fit 0.2s, cv 0.1s, cv_score=0.7132
+2026-12-01 14:33:23,005 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] LightGBM Classifier: fit 0.2s, cv 0.1s, cv_score=0.7132
+2026-12-01 14:33:24,196 [INFO] SAL_EC_MODELS: Training CatBoost Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:24,196 [INFO] SAL_EC_MODELS: Training CatBoost Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:24,964 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_catboost_classifier.joblib
+2026-12-01 14:33:24,964 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_catboost_classifier.joblib
+2026-12-01 14:33:24,977 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [CatBoost Classifier]: Acc=0.785, Macro-F1=0.759, W2-Recall=0.750
+2026-12-01 14:33:24,977 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [CatBoost Classifier]: Acc=0.785, Macro-F1=0.759, W2-Recall=0.750
+2026-12-01 14:33:24,978 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] CatBoost Classifier: fit 0.8s, cv 1.2s, cv_score=0.7324
+2026-12-01 14:33:24,978 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] CatBoost Classifier: fit 0.8s, cv 1.2s, cv_score=0.7324
+2026-12-01 14:33:30,798 [INFO] SAL_EC_MODELS: Training TabNet Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:30,798 [INFO] SAL_EC_MODELS: Training TabNet Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:34,308 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_tabnet_classifier.joblib
+2026-12-01 14:33:34,308 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_tabnet_classifier.joblib
+2026-12-01 14:33:34,357 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [TabNet Classifier]: Acc=0.746, Macro-F1=0.689, W2-Recall=0.600
+2026-12-01 14:33:34,357 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [TabNet Classifier]: Acc=0.746, Macro-F1=0.689, W2-Recall=0.600
+2026-12-01 14:33:34,357 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] TabNet Classifier: fit 3.5s, cv 5.8s, cv_score=0.6497
+2026-12-01 14:33:34,357 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] TabNet Classifier: fit 3.5s, cv 5.8s, cv_score=0.6497
+2026-12-01 14:33:36,995 [INFO] SAL_EC_MODELS: Training PyTorch Neural Network for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:36,995 [INFO] SAL_EC_MODELS: Training PyTorch Neural Network for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:33:39,158 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_pytorch_neural_network.joblib
+2026-12-01 14:33:39,158 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_pytorch_neural_network.joblib
+2026-12-01 14:33:39,173 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [PyTorch Neural Network]: Acc=0.708, Macro-F1=0.656, W2-Recall=0.600
+2026-12-01 14:33:39,173 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [PyTorch Neural Network]: Acc=0.708, Macro-F1=0.656, W2-Recall=0.600
+2026-12-01 14:33:39,174 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] PyTorch Neural Network: fit 2.2s, cv 2.6s, cv_score=0.634
+2026-12-01 14:33:39,174 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] PyTorch Neural Network: fit 2.2s, cv 2.6s, cv_score=0.634
+2026-12-01 14:35:29,263 [INFO] SAL_EC_MODELS: Training Stacking Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:35:29,263 [INFO] SAL_EC_MODELS: Training Stacking Classifier for task 'early_warning_por_risk' [mode=standard] on 519 samples...
+2026-12-01 14:35:57,105 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_stacking_classifier.joblib
+2026-12-01 14:35:57,105 [INFO] SAL_EC_UTILS: Saved artifact to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\models\early_warning_por_risk_stacking_classifier.joblib
+2026-12-01 14:35:57,193 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [Stacking Classifier]: Acc=0.785, Macro-F1=0.766, W2-Recall=0.700
+2026-12-01 14:35:57,193 [INFO] SAL_EC_EVALUATE: Multi-Class Risk [Stacking Classifier]: Acc=0.785, Macro-F1=0.766, W2-Recall=0.700
+2026-12-01 14:35:57,193 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] Stacking Classifier: fit 27.8s, cv 110.1s, cv_score=0.7166
+2026-12-01 14:35:57,193 [INFO] TRAIN_PIPELINE: [early_warning_por/risk] Stacking Classifier: fit 27.8s, cv 110.1s, cv_score=0.7166
+2026-12-01 14:35:57,198 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\metrics\early_warning_por_risk_metrics.json
+2026-12-01 14:35:57,198 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\metrics\early_warning_por_risk_metrics.json
+2026-12-01 14:35:57,253 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\metrics\early_warning_por_run_manifest.json
+2026-12-01 14:35:57,253 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\metrics\early_warning_por_run_manifest.json
+2026-12-01 14:35:57,314 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\run_summary_early_warning_por.json
+2026-12-01 14:35:57,314 [INFO] SAL_EC_UTILS: Saved JSON metrics to: F:\Projects\early-waring-student-performance\artifacts_staging\run_2026-12-01\run_summary_early_warning_por.json
+2026-12-01 14:35:57,314 [INFO] TRAIN_PIPELINE: All training experiments completed in 539.8s.
+2026-12-01 14:35:57,314 [INFO] TRAIN_PIPELINE: All training experiments completed in 539.8s.
+
+Early stopping occurred at epoch 30 with best_epoch = 20 and best_val_0_rmse = 0.49819
+Stop training because you reached max_epochs = 50 with best_epoch = 40 and best_val_0_logloss = 0.17932
+
+Early stopping occurred at epoch 26 with best_epoch = 16 and best_val_0_logloss = 0.64255
+
+==========================================================================================
+SUMMARY EARLY_WARNING_POR | 539.8s | selected: {'regression': 'Stacking Regressor', 'binary': 'CatBoost Classifier', 'risk': 'CatBoost Classifier'}
+              model_name   RMSE    MAE     R2  cv_score  fit_seconds
+       Linear Regression 2.1333 1.4078 0.6594   -1.8064         0.01
+ Random Forest Regressor 2.0681 1.3591 0.6799   -1.7157         1.18
+Support Vector Regressor 2.4257 1.4982 0.5596   -1.8900         0.03
+       XGBoost Regressor 2.0996 1.4045 0.6701   -1.6186         0.06
+      LightGBM Regressor 2.0741 1.3945 0.6780   -1.7031         0.05
+      CatBoost Regressor 2.1716 1.4050 0.6470   -1.6616         0.52
+        TabNet Regressor 2.2224 1.4432 0.6303   -2.0662         7.60
+      Stacking Regressor 2.1179 1.4087 0.6643   -1.6121        27.08
+              model_name  Accuracy     F1  Fail_Recall  ROC_AUC  PR_AUC_Fail  cv_score  fit_seconds
+     Logistic Regression    0.8462 0.9020         0.90   0.9323       0.6619    0.9193         0.02
+Random Forest Classifier    0.8769 0.9310         0.30   0.9500       0.6865    0.9356         0.33
+  Support Vector Machine    0.8692 0.9202         0.75   0.9145       0.5996    0.9230         0.05
+      XGBoost Classifier    0.9077 0.9464         0.60   0.9400       0.6426    0.9396         0.04
+     LightGBM Classifier    0.8846 0.9309         0.70   0.9200       0.6189    0.9330         0.05
+     CatBoost Classifier    0.9231 0.9541         0.80   0.9382       0.6576    0.9439         0.32
+       TabNet Classifier    0.8846 0.9321         0.60   0.9373       0.6433    0.8768         7.19
+  PyTorch Neural Network    0.8308 0.8932         0.80   0.9082       0.5944    0.9104         2.47
+     Stacking Classifier    0.9077 0.9464         0.60   0.9482       0.7387    0.9405        26.95
+              model_name  Accuracy  Macro_F1  High_Risk_Recall  Multiclass_ROC_AUC  cv_score  fit_seconds
+     Logistic Regression    0.7231    0.6740              0.70              0.8892    0.6815         0.05
+Random Forest Classifier    0.7462    0.6645              0.35              0.9116    0.7151         0.36
+  Support Vector Machine    0.6769    0.6167              0.50              0.8821    0.6816         0.08
+      XGBoost Classifier    0.7692    0.7175              0.55              0.9162    0.7175         0.16
+     LightGBM Classifier    0.7615    0.7223              0.65              0.9095    0.7132         0.15
+     CatBoost Classifier    0.7846    0.7594              0.75              0.9220    0.7324         0.77
+       TabNet Classifier    0.7462    0.6894              0.60              0.8632    0.6497         3.51
+  PyTorch Neural Network    0.7077    0.6562              0.60              0.8754    0.6340         2.16
+     Stacking Classifier    0.7846    0.7659              0.70              0.9254    0.7166        27.84
+==========================================================================================
+
+
+Early stopping occurred at epoch 19 with best_epoch = 9 and best_val_0_rmse = 0.68602
+
+Early stopping occurred at epoch 30 with best_epoch = 20 and best_val_0_rmse = 0.67426
+
+Early stopping occurred at epoch 37 with best_epoch = 27 and best_val_0_rmse = 0.4002
+
+Early stopping occurred at epoch 45 with best_epoch = 35 and best_val_0_rmse = 0.39929
+Stop training because you reached max_epochs = 50 with best_epoch = 45 and best_val_0_rmse = 0.63763
+
+Early stopping occurred at epoch 13 with best_epoch = 3 and best_val_0_rmse = 0.78179
+
+Early stopping occurred at epoch 17 with best_epoch = 7 and best_val_0_rmse = 0.51285
+
+Early stopping occurred at epoch 17 with best_epoch = 7 and best_val_0_rmse = 0.51935
+
+Early stopping occurred at epoch 29 with best_epoch = 19 and best_val_0_rmse = 0.42571
+
+Early stopping occurred at epoch 40 with best_epoch = 30 and best_val_0_rmse = 0.44039
+
+Early stopping occurred at epoch 22 with best_epoch = 12 and best_val_0_rmse = 0.7022
+
+Early stopping occurred at epoch 29 with best_epoch = 19 and best_val_0_rmse = 0.66106
+
+Early stopping occurred at epoch 34 with best_epoch = 24 and best_val_0_rmse = 0.63429
+
+Early stopping occurred at epoch 35 with best_epoch = 25 and best_val_0_rmse = 0.76952
+
+Early stopping occurred at epoch 46 with best_epoch = 36 and best_val_0_rmse = 0.60293
+
+Early stopping occurred at epoch 32 with best_epoch = 22 and best_val_0_logloss = 0.33896
+
+Early stopping occurred at epoch 26 with best_epoch = 16 and best_val_0_logloss = 0.21158
+
+Early stopping occurred at epoch 33 with best_epoch = 23 and best_val_0_logloss = 0.27076
+
+Early stopping occurred at epoch 35 with best_epoch = 25 and best_val_0_logloss = 0.26841
+
+Early stopping occurred at epoch 36 with best_epoch = 26 and best_val_0_logloss = 0.17528
+
+Early stopping occurred at epoch 36 with best_epoch = 26 and best_val_0_logloss = 0.2346
+
+Early stopping occurred at epoch 31 with best_epoch = 21 and best_val_0_logloss = 0.43697
+
+Early stopping occurred at epoch 33 with best_epoch = 23 and best_val_0_logloss = 0.64335
+
+Early stopping occurred at epoch 31 with best_epoch = 21 and best_val_0_logloss = 0.43697
+Stop training because you reached max_epochs = 50 with best_epoch = 45 and best_val_0_logloss = 0.54696
+
+Early stopping occurred at epoch 26 with best_epoch = 16 and best_val_0_rmse = 0.66548
+
+Early stopping occurred at epoch 26 with best_epoch = 16 and best_val_0_rmse = 0.66548
+
+Early stopping occurred at epoch 22 with best_epoch = 12 and best_val_0_rmse = 0.62892
+
+Early stopping occurred at epoch 34 with best_epoch = 24 and best_val_0_rmse = 0.40576
+
+Early stopping occurred at epoch 32 with best_epoch = 22 and best_val_0_logloss = 0.33896
+
+Early stopping occurred at epoch 36 with best_epoch = 26 and best_val_0_logloss = 0.11914
+Stop training because you reached max_epochs = 50 with best_epoch = 46 and best_val_0_logloss = 0.20205
+
+Early stopping occurred at epoch 17 with best_epoch = 7 and best_val_0_logloss = 0.98445
+
+Early stopping occurred at epoch 28 with best_epoch = 18 and best_val_0_logloss = 0.57012
+
+Early stopping occurred at epoch 32 with best_epoch = 22 and best_val_0_logloss = 0.68921
+
+Early stopping occurred at epoch 38 with best_epoch = 28 and best_val_0_logloss = 0.59682
+
+Early stopping occurred at epoch 43 with best_epoch = 33 and best_val_0_logloss = 0.83576
+
+Early stopping occurred at epoch 42 with best_epoch = 32 and best_val_0_rmse = 0.64243
+
+Early stopping occurred at epoch 41 with best_epoch = 31 and best_val_0_rmse = 0.65543
+
+Early stopping occurred at epoch 42 with best_epoch = 32 and best_val_0_rmse = 0.64243
+
+Early stopping occurred at epoch 40 with best_epoch = 30 and best_val_0_rmse = 0.51389
+
+Early stopping occurred at epoch 17 with best_epoch = 7 and best_val_0_logloss = 0.42216
+
+Early stopping occurred at epoch 26 with best_epoch = 16 and best_val_0_logloss = 0.37901
+
+Early stopping occurred at epoch 39 with best_epoch = 29 and best_val_0_logloss = 0.23987
+
+Early stopping occurred at epoch 44 with best_epoch = 34 and best_val_0_logloss = 0.20072
+Stop training because you reached max_epochs = 50 with best_epoch = 41 and best_val_0_logloss = 0.19537
+
+Early stopping occurred at epoch 33 with best_epoch = 23 and best_val_0_logloss = 0.64335
+
+Early stopping occurred at epoch 24 with best_epoch = 14 and best_val_0_logloss = 0.72204
+
+Early stopping occurred at epoch 33 with best_epoch = 23 and best_val_0_logloss = 0.58217
+
+Early stopping occurred at epoch 36 with best_epoch = 26 and best_val_0_logloss = 0.5982
+
+Early stopping occurred at epoch 43 with best_epoch = 33 and best_val_0_logloss = 0.60973
+Stop training because you reached max_epochs = 50 with best_epoch = 46 and best_val_0_logloss = 0.60481
+Stop training because you reached max_epochs = 50 with best_epoch = 46 and best_val_0_logloss = 0.20205
+
+Early stopping occurred at epoch 19 with best_epoch = 9 and best_val_0_logloss = 0.78289
+
+Early stopping occurred at epoch 33 with best_epoch = 23 and best_val_0_logloss = 0.5828
+
+Early stopping occurred at epoch 39 with best_epoch = 29 and best_val_0_logloss = 0.54711
+
+Early stopping occurred at epoch 41 with best_epoch = 31 and best_val_0_logloss = 0.56663
+Stop training because you reached max_epochs = 50 with best_epoch = 46 and best_val_0_logloss = 0.63672
+
+Early stopping occurred at epoch 19 with best_epoch = 9 and best_val_0_logloss = 0.80086
+
+Early stopping occurred at epoch 23 with best_epoch = 13 and best_val_0_logloss = 0.85969
+
+Early stopping occurred at epoch 34 with best_epoch = 24 and best_val_0_logloss = 0.61554
+
+Early stopping occurred at epoch 38 with best_epoch = 28 and best_val_0_logloss = 0.69654
+Stop training because you reached max_epochs = 50 with best_epoch = 40 and best_val_0_logloss = 0.61685
+
+Early stopping occurred at epoch 35 with best_epoch = 25 and best_val_0_rmse = 0.48707
+
+Early stopping occurred at epoch 35 with best_epoch = 25 and best_val_0_rmse = 0.50942
+
+Early stopping occurred at epoch 39 with best_epoch = 29 and best_val_0_rmse = 0.33933
+Stop training because you reached max_epochs = 50 with best_epoch = 48 and best_val_0_rmse = 0.52917
+Stop training because you reached max_epochs = 50 with best_epoch = 42 and best_val_0_rmse = 0.78206
+
+Early stopping occurred at epoch 24 with best_epoch = 14 and best_val_0_rmse = 0.63742
+
+Early stopping occurred at epoch 29 with best_epoch = 19 and best_val_0_rmse = 0.67058
+
+Early stopping occurred at epoch 32 with best_epoch = 22 and best_val_0_rmse = 0.77156
+
+Early stopping occurred at epoch 34 with best_epoch = 24 and best_val_0_rmse = 0.64864
+
+Early stopping occurred at epoch 39 with best_epoch = 29 and best_val_0_rmse = 0.59224
+
+Early stopping occurred at epoch 36 with best_epoch = 26 and best_val_0_logloss = 0.11914
+
+Early stopping occurred at epoch 31 with best_epoch = 21 and best_val_0_logloss = 0.20574
+
+Early stopping occurred at epoch 46 with best_epoch = 36 and best_val_0_logloss = 0.15559
+
+Early stopping occurred at epoch 47 with best_epoch = 37 and best_val_0_logloss = 0.14209
+
+Early stopping occurred at epoch 40 with best_epoch = 30 and best_val_0_rmse = 0.51389
+
+Early stopping occurred at epoch 31 with best_epoch = 21 and best_val_0_logloss = 0.20574
+
+Early stopping occurred at epoch 12 with best_epoch = 2 and best_val_0_logloss = 0.42686
+
+Early stopping occurred at epoch 28 with best_epoch = 18 and best_val_0_logloss = 0.24808
+
+Early stopping occurred at epoch 30 with best_epoch = 20 and best_val_0_logloss = 0.23647
+
+Early stopping occurred at epoch 31 with best_epoch = 21 and best_val_0_logloss = 0.25277
+
+Early stopping occurred at epoch 38 with best_epoch = 28 and best_val_0_logloss = 0.17296
+
+Early stopping occurred at epoch 28 with best_epoch = 18 and best_val_0_logloss = 0.55732
+
+Early stopping occurred at epoch 22 with best_epoch = 12 and best_val_0_rmse = 0.62892
+
+Early stopping occurred at epoch 10 with best_epoch = 0 and best_val_0_rmse = 0.87715
+
+Early stopping occurred at epoch 30 with best_epoch = 20 and best_val_0_rmse = 0.55018
+
+Early stopping occurred at epoch 34 with best_epoch = 24 and best_val_0_rmse = 0.53247
+
+Early stopping occurred at epoch 40 with best_epoch = 30 and best_val_0_rmse = 0.54079
+Stop training because you reached max_epochs = 50 with best_epoch = 46 and best_val_0_rmse = 0.48258
+
+Early stopping occurred at epoch 19 with best_epoch = 9 and best_val_0_logloss = 0.43587
+
+Early stopping occurred at epoch 20 with best_epoch = 10 and best_val_0_logloss = 0.3241
+
+Early stopping occurred at epoch 23 with best_epoch = 13 and best_val_0_logloss = 0.38482
+
+Early stopping occurred at epoch 31 with best_epoch = 21 and best_val_0_logloss = 0.33398
+
+Early stopping occurred at epoch 40 with best_epoch = 30 and best_val_0_logloss = 0.25001
+
+Early stopping occurred at epoch 20 with best_epoch = 10 and best_val_0_logloss = 0.39835
+
+Early stopping occurred at epoch 23 with best_epoch = 13 and best_val_0_logloss = 0.32214
+
+Early stopping occurred at epoch 28 with best_epoch = 18 and best_val_0_logloss = 0.23519
+
+Early stopping occurred at epoch 36 with best_epoch = 26 and best_val_0_logloss = 0.2037
+
+Early stopping occurred at epoch 40 with best_epoch = 30 and best_val_0_logloss = 0.25924
+
+Early stopping occurred at epoch 20 with best_epoch = 10 and best_val_0_logloss = 0.52222
+Stop training because you reached max_epochs = 50 with best_epoch = 40 and best_val_0_logloss = 0.44404
+
+Early stopping occurred at epoch 20 with best_epoch = 10 and best_val_0_logloss = 0.52222
+
+Early stopping occurred at epoch 28 with best_epoch = 18 and best_val_0_logloss = 0.55732
+
+Early stopping occurred at epoch 41 with best_epoch = 31 and best_val_0_rmse = 0.65543
+
+Early stopping occurred at epoch 46 with best_epoch = 36 and best_val_0_logloss = 0.15559
+
+Early stopping occurred at epoch 30 with best_epoch = 20 and best_val_0_logloss = 0.13065
+
+Early stopping occurred at epoch 31 with best_epoch = 21 and best_val_0_logloss = 0.19486
+
+Early stopping occurred at epoch 32 with best_epoch = 22 and best_val_0_logloss = 0.17871
+
+Early stopping occurred at epoch 46 with best_epoch = 36 and best_val_0_logloss = 0.1443
+Stop training because you reached max_epochs = 50 with best_epoch = 49 and best_val_0_logloss = 0.13602
+Stop training because you reached max_epochs = 50 with best_epoch = 40 and best_val_0_logloss = 0.44404
+
+Early stopping occurred at epoch 26 with best_epoch = 16 and best_val_0_logloss = 0.56833
+
+Early stopping occurred at epoch 32 with best_epoch = 22 and best_val_0_logloss = 0.60486
+
+Early stopping occurred at epoch 38 with best_epoch = 28 and best_val_0_logloss = 0.67664
+
+Early stopping occurred at epoch 39 with best_epoch = 29 and best_val_0_logloss = 0.64584
+
+Early stopping occurred at epoch 46 with best_epoch = 36 and best_val_0_logloss = 0.49764
+
+Early stopping occurred at epoch 22 with best_epoch = 12 and best_val_0_logloss = 0.58899
+
+Early stopping occurred at epoch 24 with best_epoch = 14 and best_val_0_logloss = 0.84217
+
+Early stopping occurred at epoch 33 with best_epoch = 23 and best_val_0_logloss = 0.3627
+Stop training because you reached max_epochs = 50 with best_epoch = 44 and best_val_0_logloss = 0.56058
+Stop training because you reached max_epochs = 50 with best_epoch = 44 and best_val_0_logloss = 0.45524

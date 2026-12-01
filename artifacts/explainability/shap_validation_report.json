@@ -1,0 +1,19 @@
+{
+  "explainability_dir": "F:\\Projects\\early-waring-student-performance\\artifacts\\explainability",
+  "results": {
+    "early_warning_mat/regression": "OK",
+    "early_warning_mat/binary": "OK",
+    "early_warning_mat/risk": "OK",
+    "early_warning_por/regression": "OK",
+    "early_warning_por/binary": "OK",
+    "early_warning_por/risk": "OK",
+    "full_feature_mat/regression": "OK",
+    "full_feature_mat/binary": "OK",
+    "full_feature_mat/risk": "OK",
+    "full_feature_por/regression": "OK",
+    "full_feature_por/binary": "OK",
+    "full_feature_por/risk": "OK"
+  },
+  "errors": [],
+  "passed": true
+}

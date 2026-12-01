@@ -3,7 +3,9 @@
 **Project Title:** Explainable Student Academic Performance Prediction and At-Risk Early-Warning Dashboard Using Ensemble Machine Learning  
 **Audit Date:** November 29, 2026  
 **Auditor:** Senior Software Architect, QA Automation Lead & MLOps Specialist  
-**Execution Environment:** Windows 10/11, Python 3.14.6, Pytest 9.2.0  
+**Status:** Historical Snapshot (Superseded on 2026-12-01 by `../PROJECT_AUDIT_REPORT.md`)
+
+> **ℹ️ Historical Snapshot:** This November 29, 2026 audit predates the React/Vite SPA (`frontend/src/`), `src/deployment.py`, `src/shap_explain.py`, and Phases 1–6 dashboard/inference fixes. See **`../PROJECT_AUDIT_REPORT.md` (Parts C–E)** for the verified current architecture.
 
 ---
 
