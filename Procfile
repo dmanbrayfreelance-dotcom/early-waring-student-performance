@@ -1,1 +1,1 @@
-web: gunicorn --bind 0.0.0.0:$PORT backend.app:app
+web: uvicorn backend.asgi:app --host 0.0.0.0 --port $PORT --workers 1

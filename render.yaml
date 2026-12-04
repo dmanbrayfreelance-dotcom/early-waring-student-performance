@@ -3,7 +3,7 @@ services:
     name: studentsignals-api
     runtime: python
     buildCommand: pip install -r backend/requirements.txt
-    startCommand: gunicorn -c gunicorn.conf.py backend.app:app
+    startCommand: uvicorn backend.asgi:app --host 0.0.0.0 --port $PORT --workers 1
     plan: free
     envVars:
       - key: PYTHON_VERSION

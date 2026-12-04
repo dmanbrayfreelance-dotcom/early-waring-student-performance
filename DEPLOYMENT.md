@@ -34,12 +34,12 @@ When running on `localhost:8000`, the React client automatically calls same-orig
 > **⚠️ Status Notice:** `backend/requirements.txt` and `render.yaml` have been updated to pin the Phase 3–6 runtime dependencies (`numpy==2.2.6`, `scikit-learn==1.7.2`, `xgboost`, `lightgbm`, `catboost`, `torch==2.14.1+cpu`, `pytorch-tabnet`, `shap`). **Live cloud deployment on Render/Vercel has not been re-tested after this upgrade** and is not claimed as verified.
 
 ### Important Memory & Artifact Considerations for Render
-1. **Working-set memory**: Loading all 4 configurations (`early_warning`/`full_feature` × `mat`/`por`, 12 models + 12 SHAP caches + PyTorch runtime) reaches **~378 MB RSS** locally. Render's free tier provides **512 MB RAM**; `gunicorn.conf.py` sets `workers = 1` to stay within single-process memory, though simultaneous traffic across all 4 configurations may approach the 512 MB limit.
+1. **Working-set memory**: Loading all 4 configurations (`early_warning`/`full_feature` × `mat`/`por`, 12 models + 12 SHAP caches + PyTorch runtime) reaches **~378 MB RSS** locally. Render's free tier provides **512 MB RAM**; Uvicorn starts with one process and the ASGI adapter uses four WSGI worker threads to stay within a single process, though simultaneous traffic across all 4 configurations may approach the 512 MB limit.
 2. **Artifact availability**: `artifacts/` (~132 MB active models/SHAP/metrics, excluding `_archive_pre_phase3_2026-11-24/`) must be present in the deployed repository or mounted storage for Flask to serve predictions.
 
 ### Part 1: Render Backend Configuration (`render.yaml`)
 - **Build Command:** `pip install -r backend/requirements.txt`
-- **Start Command:** `gunicorn -c gunicorn.conf.py backend.app:app`
+- **Start Command:** `uvicorn backend.asgi:app --host 0.0.0.0 --port $PORT --workers 1`
 - **Python Version:** `3.10.16` (pinned in `render.yaml` for serialization compatibility)
 
 ### Part 2: Vercel Frontend Configuration (`vercel.json`)

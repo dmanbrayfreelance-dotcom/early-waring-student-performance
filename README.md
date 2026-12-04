@@ -237,8 +237,8 @@ early-waring-student-performance/
 ├── train.py                      # CLI training & 5-fold CV selection pipeline
 ├── requirements.txt              # High-level dependency ranges
 ├── requirements-lock.txt         # Exact pinned environment (Python 3.10, CPU PyTorch)
-├── render.yaml / Procfile        # Render WSGI deployment configuration
-├── gunicorn.conf.py              # Gunicorn single-worker config
+├── render.yaml / Procfile        # Render ASGI deployment configuration
+├── gunicorn.conf.py              # Optional legacy Gunicorn configuration
 ├── vercel.json                   # Vercel SPA build/rewrite config
 ├── DEPLOYMENT.md                 # Deployment & local run instructions
 ├── PROJECT_AUDIT_REPORT.md       # Authoritative audit trail (Parts A–F)
@@ -258,7 +258,7 @@ early-waring-student-performance/
 ├── backend/
 │   ├── app.py                    # Flask REST API + static React SPA proxy (:8000)
 │   ├── requirements.txt          # Minimal pinned backend runtime dependencies
-│   ├── wsgi.py / Procfile        # WSGI entrypoint
+│   ├── asgi.py / wsgi.py / Procfile # ASGI/WSGI entrypoints
 │
 ├── frontend/
 │   └── src/
